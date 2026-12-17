@@ -1,33 +1,41 @@
 # Deutsch Admin Center
 
-Private central administration dashboard for the Deutsch Spektrum learning projects:
+لوحة إدارة مركزية لمشاريع Deutsch Spektrum:
 
 - A1 — `Mohammed-reda02/spektrum-deutsch-a1`
 - A2 — `Mohammed-reda02/spektrum-deutsch-a2`
 - B1 — `Mohammed-reda02/deutsch-spektrum-b1`
 
-## Purpose
+## التقنية
 
-Provide one secure Owner/Assistant administration workflow for managing learning content across A1, A2, and B1 while preserving each project's content, design, and implementation differences.
+- React + TypeScript
+- Vite
+- واجهة RTL باللغة العربية
+- جاهز للتطوير كـ Vercel project، مع إبقاء إعدادات النشر خارج هذه المرحلة
 
-## Governance
+## التشغيل المحلي
 
-- The Owner has full administrative control.
-- Assistants may prepare additions and edits as review requests.
-- Assistant changes require Owner approval before publication.
-- Only the Owner may publish, archive, restore, permanently delete, manage assistants, or change system settings.
-- Authorization must be enforced server-side; hiding controls in the UI is not sufficient.
+يتطلب Node.js 18 أو أحدث:
 
-## Safety and scope
+```bash
+npm install
+npm run dev
+```
 
-- This repository is the home of the central admin application and its documentation.
-- Student-facing repositories remain separate.
-- Do not expose GitHub credentials or other secrets in browser code.
-- Do not change Firebase rules, Vercel settings, student apps, production branches, or production deployments without explicit Owner approval.
-- Prefer the existing free-tier services; no paid service or billing change without approval.
+لبناء نسخة الإنتاج محليًا:
 
-## Project status
+```bash
+npm run build
+npm run preview
+```
 
-Planning only. The initial Phase 0 audit and Phase 1 proposal must be reviewed and explicitly approved before implementation begins.
+## حالة المرحلة الحالية
 
-See [Phase 0 plan](sources/PHASE_0_ADMIN_PLAN.md) on the `planning` branch.
+**Stage B — واجهة أولية ببيانات تجريبية فقط.**
+
+- لا يوجد اتصال فعلي بـ Firebase أو GitHub.
+- لا يوجد تسجيل دخول أو صلاحيات مفعّلة بعد.
+- أرقام المحتوى والعناصر المعروضة داخل الواجهة توضيحية وليست أرقامًا مقروءة من المستودعات.
+- لا يتم تعديل أي مشروع طلابي أو نشر أي محتوى.
+
+التطوير مستمر على فرع `mvp`. لا يتم الدمج إلى `main` أو النشر دون موافقة منفصلة.

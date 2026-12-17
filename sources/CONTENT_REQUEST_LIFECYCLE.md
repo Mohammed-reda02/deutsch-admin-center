@@ -372,7 +372,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm exact content categories and request payload structure.
 - Define the detailed UI and technical process for preparing, recording, and approving a reconciled proposal after the Owner reviews a stale-content conflict.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
-- Define safe Owner-controlled audit deletion (including scope, confirmation, and whether a separate protected metadata record is retained), plus audit retention behavior.
+- Define the Owner-only audit recycle bin behavior: retention duration, restore permissions/flow, and whether/when items are permanently deleted. The recycle bin itself must not be accessible to assistants.
 - Define how to measure/display remaining storage across the selected free services, warning thresholds, and alert delivery; do not enable paid billing or services.
 - Define the retention period for pre-deletion snapshots and verify the technical restore procedure against the repositories.
 
@@ -428,3 +428,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed the full audit trail is Owner-only, append-only, and cannot be edited or deleted even by the Owner through the Admin Center. The Owner can search/filter and export it; events should capture actor/role, action, affected project/content, timestamp, outcome, relevant reason/change/error details, and related request ID where applicable. Storage-level immutability, retention, export format, and detailed search behavior remain open for technical design.
 - **2026-12-17:** Superseded the earlier Owner-no-deletion rule: the Owner must have permission to delete audit records; assistants remain unable to edit or delete them. The Owner retains search/filter and export access. Safe deletion safeguards and retention behavior remain open.
 - **2026-12-17:** Agreed the Owner should be able to view remaining available storage capacity and receive warnings as storage approaches a configured threshold. Measurement sources, threshold, and alert delivery remain open; no paid service or billing may be enabled.
+- **2026-12-17:** Agreed to provide an Owner-only recycle bin for audit records selected for deletion. Retention duration, restoration behavior, and permanent-deletion policy remain open for confirmation.

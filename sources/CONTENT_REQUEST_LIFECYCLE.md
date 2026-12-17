@@ -128,7 +128,23 @@ The following state model has been proposed for review:
 
 Important distinction: **Approved is not the same as Published.** Approval records the Owner's decision. Published should only be recorded after the system verifies that the content change was successfully applied.
 
-The exact transition rules, retry behavior, and whether additional states are needed remain to be confirmed.
+**Agreed planning decision (2026-12-17):** the allowed lifecycle transitions are:
+
+- Draft → Pending Review (assistant submits the request).
+- Pending Review → Approved or Rejected (Owner decision).
+- Approved → Published (a publish attempt succeeds and the change is verified).
+- Approved → Failed (a publish attempt fails or cannot be verified).
+- Failed → retry publishing on the same request; each retry is a separate operation attempt and does not create a new request ID.
+- Failed → Published only after a later retry successfully applies and verifies the complete change.
+- Published → Rolled Back only after an Owner-initiated rollback successfully restores the pre-publish content.
+
+No other direct status transitions are allowed. A rejected request is not reopened; the assistant creates a new revision with a new request ID. Approval does not itself publish content.
+
+**Rollback failure rule (agreed 2026-12-17):** if an Owner-initiated rollback of a previously successful publish fails or is incomplete, keep the request's current status as **Published**. Record the failed/incomplete rollback as a separate operation outcome, clearly alert the Owner, and require Owner intervention. Do not mark the request Rolled Back or imply that the content was restored.
+
+If automatic rollback after a partial multi-file publish fails or is incomplete, keep the request **Failed**, record the incomplete recovery and per-file outcomes, clearly alert the Owner, and require intervention. Do not claim that the request was successfully published or that the original state was fully restored.
+
+These rules define the planned status transitions; detailed recovery and intervention UI remain subject to safe technical design and repository/API capability checks.
 
 ## 6. Proposed submission and review flow
 
@@ -335,8 +351,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 
 ### Proposed details still requiring explicit confirmation
 
-- Confirm the full lifecycle state model and allowed transitions.
-- Specify and verify the technical rollback/recovery procedure, including what happens if rollback itself fails; automatic rollback after partial failure and Owner-initiated rollback after a successful publish are agreed, both with recorded reasons. Define the lifecycle status/display after a manual rollback.
+- Specify and verify the technical rollback/recovery procedure and the operational UI for failed or incomplete rollback. The agreed status rule is: failed/incomplete Owner-initiated rollback leaves the request Published; failed/incomplete automatic rollback after partial publishing leaves the request Failed. Both require a clear Owner alert and intervention.
 - Confirm exact content categories and request payload structure.
 - Define the detailed UI and technical process for preparing, recording, and approving a reconciled proposal after the Owner reviews a stale-content conflict.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
@@ -388,3 +403,5 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed to provide the Owner with a read-only side-by-side comparison of currently published and proposed content, with additions, edits, and removals clearly identifiable. Exact rendering will be validated against each project's content structure.
 - **2026-12-17:** Agreed to Stale Content Protection: if an Edit/Delete request is based on an outdated version, block publishing and require the Owner to compare the original base, latest published content, and proposal, then explicitly resolve the conflict before publishing. Never silently overwrite newer content.
 - **2026-12-17:** Agreed that approved deletions must preserve a recoverable pre-deletion snapshot. The Owner can restore content deleted by mistake, and each restoration must be recorded in the operation/audit history; the exact snapshot retention period and restore implementation remain open.
+- **2026-12-17:** Agreed the lifecycle transitions: Draft → Pending Review → Approved/Rejected; Approved → Published/Failed; Failed can be retried on the same request; a successful retry moves Failed → Published; Published → Rolled Back only after verified successful restoration. Rejected requests remain Rejected and require a new revision.
+- **2026-12-17:** Agreed rollback-failure status handling: if an Owner-initiated rollback after a successful publish fails or is incomplete, retain Published and record/alert the failed rollback separately. If automatic rollback after a partial publish fails or is incomplete, retain Failed. In both cases, alert the Owner, require intervention, and never claim successful restoration.

@@ -119,7 +119,7 @@ function App() {
           <section className="welcome-row">
             <div>
               <div className="eyebrow">DEUTSCH SPEKTRUM · ADMIN CENTER</div>
-              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "صباح الخير، رضا 👋"}</h1>
+              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "أهلاً بيك 👋"}</h1>
               <p>{activePage === "overview" ? "كل مشاريعك التعليمية في مكان واحد. اختار مشروع وابدأ إدارة المحتوى." : "إدارة مركزية واضحة لمحتوى مشاريع Deutsch Spektrum."}</p>
             </div>
             <button className="primary-button" onClick={() => setActivePage("content")}><Icon name="plus" size={18}/>استعراض المحتوى</button>

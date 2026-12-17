@@ -64,6 +64,8 @@ Google sign-in proves identity only. C2.1 verifies the Firebase ID Token on the 
 
 ## Server-side ID token verification (C2.1)
 
+- Pins the transitive `jwks-rsa` → `jose` dependency to `jose@4.15.9` via npm `overrides`. This avoids the CommonJS/ESM runtime loading failure observed in Vercel Functions with the newer ESM-only `jose@6` dependency. Keep this override until the upstream dependency chain is compatible with the deployed function bundler/runtime.
+
 - Vercel Node.js Functions are placed under `api/`.
 - `GET /api/auth/verify` accepts a Firebase ID Token in the `Authorization: Bearer <token>` header.
 - The server verifies the token with Firebase Admin SDK against the configured Firebase project. It returns identity details only and explicitly reports `authorization: not_checked`.

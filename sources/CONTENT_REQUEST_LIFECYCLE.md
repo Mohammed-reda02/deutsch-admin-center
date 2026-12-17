@@ -242,7 +242,7 @@ The final event schema, retention policy, and whether audit events are append-on
 - An assistant may reply, but cannot use the discussion thread to approve, reject, publish, or otherwise change the request's lifecycle status.
 - The thread is for clarification and feedback, not a way to bypass the formal review process.
 
-Comment editing/deletion is governed by this agreed rule: each participant may edit or delete only their own comments; the Owner may delete any comment. Every comment edit must preserve the previous text in the comment's edit history, with the editor identity and edit timestamp. The current displayed comment shows the latest text; prior versions remain available in the history to the Owner and assistants who are allowed to view that request. Comment deletion is permanent: when an authorized person deletes a comment, its text and edit history are removed completely and are not retained in the conversation or a recoverable comment archive. The deletion action itself may be recorded as a metadata-only audit event (actor, timestamp, request ID), without preserving the deleted text. Discussion messages are visible to all assistants who can access the corresponding request through the shared queue, as well as the Owner and request creator.
+Comment editing/deletion is governed by this agreed rule: each participant may edit or delete only their own comments; the Owner may delete any comment. Every comment edit must preserve the previous text in the comment's edit history, with the editor identity and edit timestamp. The current displayed comment shows the latest text and must carry a visible **Edited** indicator after it has been changed. The Owner and assistants who are allowed to view that request can open the comment's edit history to inspect prior versions, including the editor identity and edit timestamp. Comment deletion is permanent: when an authorized person deletes a comment, its text and edit history are removed completely and are not retained in the conversation or a recoverable comment archive. The deletion action itself may be recorded as a metadata-only audit event (actor, timestamp, request ID), without preserving the deleted text. Discussion messages are visible to all assistants who can access the corresponding request through the shared queue, as well as the Owner and request creator.
 
 ## 11. Publishing and deletion safety
 
@@ -327,6 +327,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Maintain a separate chronological publish/rollback attempt timeline visible in full to the Owner, preserving every attempt and its outcome rather than overwriting prior records.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
+- Edited comments display a visible **Edited** indicator; authorized viewers can inspect the preserved edit history, including previous text, editor identity, and edit timestamp.
 - The Owner can preview proposed changes in the target A1/A2/B1 student-app presentation before approval and publishing; preview is read-only and must not alter live content.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
 
@@ -338,7 +339,6 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm the stale-conflict resolution flow.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
 - Confirm deletion recovery/retention behavior.
-- Confirm whether edited comments display an edited marker in the UI.
 
 ## 15. Scope guardrails
 
@@ -375,6 +375,7 @@ When a new detail is discussed:
 - **2026-12-17:** Approved comment editing/deletion in principle; each participant may edit or delete only their own comments, while the Owner may delete any comment. Also agreed that discussion messages are visible to all assistants who can access the corresponding request through the shared queue, not only the Owner and request creator.
 - **2026-12-17:** Agreed that editing a comment preserves its previous text in an edit history, together with editor identity and timestamp. The latest text remains the current display; prior versions remain reviewable by the Owner and assistants authorized to view the request.
 - **2026-12-17:** Agreed that deleting a comment removes its text and edit history permanently; no recoverable copy is kept. A metadata-only audit event may record who deleted it, when, and which request it belonged to, without retaining the deleted text.
+- **2026-12-17:** Agreed that an edited comment displays a visible **Edited** indicator. Authorized viewers can open its edit history and inspect prior text, editor identity, and edit timestamp.
 - **2026-12-17:** Agreed that Owner approval and publishing are separate explicit actions. Approval sets the request to Approved without changing student-facing content; the Owner separately initiates publishing, and Published is recorded only after verified success.
 - **2026-12-17:** Agreed that the Owner may retry a failed publish on the same approved request, without creating a new content request. Each attempt is tracked separately; retry must account for stale content and partial application, and Published is recorded only after verified success.
 - **2026-12-17:** Agreed that a partial multi-file publishing failure should trigger rollback of files already changed by that attempt, with a recorded reason. Per-file rollback outcomes must be tracked; if rollback is incomplete, the system must flag the issue for Owner intervention.

@@ -175,3 +175,42 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
   .breadcrumbs { font-size: 10px; }
   .filter-tab { padding: 7px 7px; }
 }
+
+/* Functional MVP pages and interactions */
+.notification-wrap { position: relative; }
+.notification-popover { position: absolute; z-index: 20; top: 38px; left: 0; width: 245px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px rgba(30,42,70,.14); color: var(--text); }
+.notification-popover strong { font-size: 12px; }
+.notification-popover p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.notification-popover button { border: 0; background: var(--primary-soft); color: var(--primary); border-radius: 7px; padding: 7px 10px; font-size: 10px; font-weight: 700; }
+.content-page-intro { display: flex; justify-content: space-between; align-items: center; margin: 0 0 14px; }
+.content-page-intro h2 { margin: 0 0 4px; font-size: 15px; }
+.content-page-intro p { margin: 0; color: var(--muted); font-size: 11px; }
+.standalone-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px; min-height: 300px; }
+.activity-list { margin-top: 18px; }
+.activity-entry { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+.activity-entry > div { flex: 1; }
+.activity-entry strong, .activity-entry small { display: block; }
+.activity-entry strong { font-size: 12px; }
+.activity-entry small, .activity-entry > span:last-child { color: var(--muted); font-size: 10px; }
+.activity-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 18px 0; border-top: 1px solid var(--line); }
+.setting-row strong, .setting-row small { display: block; }
+.setting-row strong { font-size: 12px; }
+.setting-row small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.toggle-switch { width: 42px; height: 24px; padding: 3px; border: 0; border-radius: 20px; background: #dce1e9; transition: .2s; }
+.toggle-switch span { display: block; width: 18px; height: 18px; border-radius: 50%; background: white; transition: .2s; }
+.toggle-switch.on { background: var(--primary); }
+.toggle-switch.on span { transform: translateX(-18px); }
+.settings-note { margin-top: 10px; padding: 12px; border-radius: 9px; background: var(--page); color: var(--muted); font-size: 10px; line-height: 1.8; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: rgba(24,32,49,.42); }
+.content-detail-modal { position: relative; width: min(100%, 470px); padding: 25px; border-radius: 16px; background: var(--surface); box-shadow: 0 20px 60px rgba(20,30,55,.22); }
+.modal-close { position: absolute; top: 12px; left: 14px; border: 0; background: transparent; color: var(--muted); font-size: 25px; }
+.content-detail-modal .eyebrow { margin-top: 14px; }
+.content-detail-modal h2 { margin: 5px 0 18px; font-size: 17px; }
+.content-detail-modal dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.content-detail-modal dl div { padding: 10px; border-radius: 9px; background: var(--page); }
+.content-detail-modal dt { color: var(--muted); font-size: 9px; }
+.content-detail-modal dd { margin: 4px 0 0; color: var(--text); font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+.content-detail-modal p { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.content-list.compact .content-row { padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 600px) { .content-page-intro { align-items: flex-start; gap: 10px; flex-direction: column; } .standalone-panel { padding: 15px; } .content-detail-modal { padding: 22px 17px; } }

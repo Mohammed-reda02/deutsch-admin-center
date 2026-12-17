@@ -2,6 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth } from "./firebase";
 
+type ServerIdentity = {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+};
+
+type ServerVerification =
+  | { status: "idle" | "checking" }
+  | { status: "verified"; identity: ServerIdentity }
+  | { status: "failed"; message: string };
+
 type ProjectId = "A1" | "A2" | "B1";
 type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
 
@@ -255,6 +266,8 @@ function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const [serverVerification, setServerVerification] = useState<ServerVerification>({ status: "idle" });
+  const [verificationAttempt, setVerificationAttempt] = useState(0);
 
   useEffect(() => {
     if (!auth) {
@@ -274,6 +287,62 @@ function App() {
       },
     );
   }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      setServerVerification({ status: "idle" });
+      return;
+    }
+
+    const controller = new AbortController();
+    setServerVerification({ status: "checking" });
+
+    void (async () => {
+      try {
+        const idToken = await authUser.getIdToken();
+        const response = await fetch("/api/auth/verify", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+            Accept: "application/json",
+          },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => null) as {
+          authenticated?: boolean;
+          identity?: ServerIdentity;
+          error?: string;
+        } | null;
+
+        if (
+          !response.ok ||
+          payload?.authenticated !== true ||
+          !payload.identity?.uid ||
+          payload.identity.uid !== authUser.uid
+        ) {
+          const message = payload?.error === "missing_project_id"
+            ? "إعداد FIREBASE_PROJECT_ID غير موجود في بيئة Preview."
+            : response.status === 401
+              ? "الخادم رفض رمز الدخول. سجّل الخروج ثم ادخل مرة أخرى."
+              : "تعذر على الخادم التحقق من الرمز. تأكد من إعدادات Preview وحاول مرة أخرى.";
+          throw new Error(message);
+        }
+
+        setServerVerification({ status: "verified", identity: payload.identity });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setServerVerification({
+          status: "failed",
+          message: error instanceof Error
+            ? error.message
+            : "تعذر التحقق من الهوية على الخادم. حاول مرة أخرى.",
+        });
+      }
+    })();
+
+    return () => controller.abort();
+  }, [authUser, verificationAttempt]);
 
   async function handleGoogleSignIn() {
     if (!auth) return;
@@ -329,7 +398,25 @@ function App() {
         <span aria-hidden="true">G</span> المتابعة باستخدام Google
       </button>
       {authError && <div className="auth-error" role="alert">{authError}</div>}
-      <small className="auth-footnote">تسجيل الدخول يثبت الهوية فقط؛ صلاحيات Owner على الخادم ستُضاف في المرحلة التالية قبل أي عمليات إدارية فعلية.</small>
+      <small className="auth-footnote">بعد تسجيل الدخول، الخادم يتحقق من Firebase ID Token. صلاحية Owner لم تُفحص بعد، ولوحة التحكم ما زالت تجريبية.</small>
+    </section></main>;
+  }
+
+  if (serverVerification.status === "checking" || serverVerification.status === "idle") {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <h1>جاري التحقق من الهوية على الخادم</h1>
+      <p>تم تسجيل الدخول، وجارٍ التحقق من Firebase ID Token قبل فتح لوحة العرض.</p>
+    </section></main>;
+  }
+
+  if (serverVerification.status === "failed") {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <h1>تعذر التحقق من الهوية</h1>
+      <p className="auth-help">{serverVerification.message}</p>
+      <button className="primary-button" onClick={() => setVerificationAttempt((attempt) => attempt + 1)}>إعادة المحاولة</button>
+      <button className="auth-signout-button" onClick={handleSignOut}>تسجيل الخروج</button>
     </section></main>;
   }
 

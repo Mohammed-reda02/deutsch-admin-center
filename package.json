@@ -11,7 +11,8 @@
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "firebase": "^13.5.1"
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
@@ -19,5 +20,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

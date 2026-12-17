@@ -15,7 +15,7 @@
 
 ## التشغيل المحلي
 
-يتطلب Node.js 18 أو أحدث:
+يتطلب Node.js 22 أو أحدث (لـ Firebase Admin SDK):
 
 ```bash
 npm install
@@ -31,10 +31,11 @@ npm run preview
 
 ## حالة المرحلة الحالية
 
-**Stage B — واجهة أولية ببيانات تجريبية فقط.**
+**Stage C2.1 — التحقق من Firebase ID Token على الخادم.**
 
-- لا يوجد اتصال فعلي بـ Firebase أو GitHub.
-- لا يوجد تسجيل دخول أو صلاحيات مفعّلة بعد.
+- Google Sign-In يعمل عبر Firebase Authentication.
+- بعد تسجيل الدخول، الواجهة تستدعي `/api/auth/verify`؛ الخادم يتحقق من توقيع ID Token والـissuer والـaudience ووقت الانتهاء باستخدام Firebase Admin SDK.
+- هذه المرحلة تثبت الهوية فقط؛ لا تتحقق من دور Owner ولا تمنح صلاحيات إدارية.
 - أرقام المحتوى والعناصر المعروضة داخل الواجهة توضيحية وليست أرقامًا مقروءة من المستودعات.
 - لا يتم تعديل أي مشروع طلابي أو نشر أي محتوى.
 
@@ -59,4 +60,15 @@ npm install
 npm run dev
 ```
 
-Google sign-in proves identity only. It does not grant Owner permissions; server-side authorization is a later stage. Do not treat the current demo dashboard as protected admin functionality.
+Google sign-in proves identity only. C2.1 verifies the Firebase ID Token on the server. Owner authorization and Firestore role lookup are not implemented yet; the current dashboard remains demo-only.
+
+## Server-side ID token verification (C2.1)
+
+- Vercel Node.js Functions are placed under `api/`.
+- `GET /api/auth/verify` accepts a Firebase ID Token in the `Authorization: Bearer <token>` header.
+- The server verifies the token with Firebase Admin SDK against the configured Firebase project. It returns identity details only and explicitly reports `authorization: not_checked`.
+- Set `FIREBASE_PROJECT_ID=deutsch-center-admin` in Vercel **Preview** environment. The API also falls back to the existing `VITE_FIREBASE_PROJECT_ID` value for the current Preview setup.
+- The project ID is not a secret. No service-account private key or Firestore access is used in C2.1. Do not put private credentials in `VITE_*` variables.
+- Firebase Admin SDK 14.x requires Node.js 22 or newer; `engines.node` pins Vercel builds to Node 22.
+- Vite's `npm run dev` serves only the frontend. Verify the API through the Vercel Preview deployment (or `vercel dev`).
+- A successful token verification is not Owner authorization. Do not enable privileged actions until the separate role-check stage is complete.

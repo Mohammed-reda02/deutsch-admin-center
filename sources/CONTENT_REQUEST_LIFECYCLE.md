@@ -339,6 +339,19 @@ The server must check the current record on every privileged request. Missing, d
 
 Only the Owner can manage assistant roles, status, and project scopes.
 
+### 13.1 Assistant account invitation and identity binding
+
+**Agreed decision (2026-12-17):** the Owner can register/invite an assistant using the email address of that person's Google account. Administrative access must not be granted merely because someone knows or enters the email address. The person must sign in through Google Authentication using the same Google account that the Owner added.
+
+The intended flow is:
+1. The Owner enters the assistant's Google account email address and selects the allowed project scope (A1, A2, and/or B1).
+2. The system stores the invitation as pending; it does not grant active assistant permissions yet.
+3. The invited person signs in with Google Authentication.
+4. The server verifies that the authenticated account matches the invited Google account before linking the invitation to that Firebase Auth UID.
+5. Only after successful identity matching and Owner-controlled activation does the account receive the Assistant role and its assigned project scope.
+
+A different Google account must not be able to claim the invitation or gain permissions. The Owner remains responsible for activating, disabling, reactivating, and changing project scopes. Technical details such as email normalization, verified-email requirements, invitation expiry/revocation, duplicate invitations, and safe handling of Google account email changes remain open for implementation design. Do not grant privileges based on a client-supplied email alone; identity matching and authorization must be enforced server-side.
+
 ## 14. Decisions and open questions
 
 ### Agreed decisions
@@ -403,6 +416,8 @@ When a new detail is discussed:
 5. Preserve previous decisions and explain any superseded rule rather than erasing its history.
 
 ### Decision history
+
+- **2026-12-17:** Agreed that the Owner can invite/register assistants by Google account email; the invitee must authenticate with that same Google account, and permissions are not granted until the server verifies the identity match and the Owner activates the account. Invitation expiry, email verification details, and related edge cases remain open for technical design.
 
 - **2026-12-17:** Created this lifecycle and permissions reference.
 - **2026-12-17:** Recorded the agreed ability to create a new revision from a rejected request while preserving the original rejected request.

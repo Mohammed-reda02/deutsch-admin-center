@@ -248,6 +248,11 @@ Comment editing/deletion is governed by this agreed rule: each participant may e
 
 **Agreed planning decision (2026-12-17):** if publishing fails, the Owner may retry publishing from the same approved request. A retry does not create a new content request or change the original request ID. Each publishing attempt should be recorded separately with its start time, outcome, and relevant error/result metadata. The request must not be marked Published until an attempt is verified as successful. Retry must re-check the current content/base version and any stale-content or partial-application safeguards before applying changes again; it must not blindly repeat a partially completed operation.
 
+
+### 11.2 Partial multi-file publishing failure and rollback
+
+**Agreed planning decision (2026-12-17):** when one request changes multiple files and publishing succeeds for some files but fails for others, the system should attempt to roll back the files already changed by that publishing attempt to their pre-attempt state, rather than leave the request partially applied. The rollback must have a recorded reason explaining that it was triggered by a partial publishing failure. The attempt record should identify which files were changed, which rollback actions succeeded or failed, and the relevant error/result metadata. The request must not be marked Published unless the complete intended change is verified. If rollback itself is incomplete or fails, the system must clearly flag the request for Owner intervention and must not claim that the original state was fully restored. The exact technical recovery procedure remains subject to repository and API capability checks before implementation.
+
 ## 12. Security and server-side enforcement
 
 The agreed architecture is that administrative data reads and writes go through the central Server API.
@@ -291,6 +296,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - A submitted request should not be editable by its creator; corrections use a separate request.
 - Owner approval and publishing are separate explicit actions: Approved does not change student-facing content; the Owner must separately initiate Publish, and Published is recorded only after verified success.
 - If publishing fails, the Owner may retry on the same approved request; each attempt is tracked separately, and retries must safely handle stale content or partial prior application.
+- If a multi-file publish partially succeeds, the system should roll back the files changed by that attempt to their pre-attempt state and record the rollback reason and per-file outcomes; incomplete rollback requires Owner intervention.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
@@ -298,7 +304,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 ### Proposed details still requiring explicit confirmation
 
 - Confirm the full lifecycle state model and allowed transitions.
-- Define the detailed Publish operation and safe recovery from partial multi-file publishing failures; retry on the same approved request is agreed, but its technical safeguards must be specified.
+- Specify and verify the technical rollback/recovery procedure, including what happens if rollback itself fails; rollback for partial multi-file publishing failure, with a recorded reason, is agreed.
 - Confirm exact content categories and request payload structure.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
@@ -342,3 +348,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed that deleting a comment removes its text and edit history permanently; no recoverable copy is kept. A metadata-only audit event may record who deleted it, when, and which request it belonged to, without retaining the deleted text.
 - **2026-12-17:** Agreed that Owner approval and publishing are separate explicit actions. Approval sets the request to Approved without changing student-facing content; the Owner separately initiates publishing, and Published is recorded only after verified success.
 - **2026-12-17:** Agreed that the Owner may retry a failed publish on the same approved request, without creating a new content request. Each attempt is tracked separately; retry must account for stale content and partial application, and Published is recorded only after verified success.
+- **2026-12-17:** Agreed that a partial multi-file publishing failure should trigger rollback of files already changed by that attempt, with a recorded reason. Per-file rollback outcomes must be tracked; if rollback is incomplete, the system must flag the issue for Owner intervention.

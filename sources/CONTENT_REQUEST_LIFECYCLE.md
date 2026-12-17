@@ -243,6 +243,11 @@ Comment editing/deletion is governed by this agreed rule: each participant may e
 - Where practical, preserve the deleted content or a recoverable snapshot in the audit/history design before applying deletion. Exact retention and restore behavior still need a decision.
 - Multi-file changes require special care: partial success must be detected and reported accurately; the system must not claim that the entire request was published if only some files changed.
 
+
+### 11.1 Retry after a publishing failure
+
+**Agreed planning decision (2026-12-17):** if publishing fails, the Owner may retry publishing from the same approved request. A retry does not create a new content request or change the original request ID. Each publishing attempt should be recorded separately with its start time, outcome, and relevant error/result metadata. The request must not be marked Published until an attempt is verified as successful. Retry must re-check the current content/base version and any stale-content or partial-application safeguards before applying changes again; it must not blindly repeat a partially completed operation.
+
 ## 12. Security and server-side enforcement
 
 The agreed architecture is that administrative data reads and writes go through the central Server API.
@@ -285,6 +290,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Shouky cannot access full audit history or privileged administrative actions.
 - A submitted request should not be editable by its creator; corrections use a separate request.
 - Owner approval and publishing are separate explicit actions: Approved does not change student-facing content; the Owner must separately initiate Publish, and Published is recorded only after verified success.
+- If publishing fails, the Owner may retry on the same approved request; each attempt is tracked separately, and retries must safely handle stale content or partial prior application.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
@@ -292,7 +298,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 ### Proposed details still requiring explicit confirmation
 
 - Confirm the full lifecycle state model and allowed transitions.
-- Define the detailed Publish operation, retry behavior, and recovery from partial multi-file publishing failures.
+- Define the detailed Publish operation and safe recovery from partial multi-file publishing failures; retry on the same approved request is agreed, but its technical safeguards must be specified.
 - Confirm exact content categories and request payload structure.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
@@ -335,3 +341,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed that editing a comment preserves its previous text in an edit history, together with editor identity and timestamp. The latest text remains the current display; prior versions remain reviewable by the Owner and assistants authorized to view the request.
 - **2026-12-17:** Agreed that deleting a comment removes its text and edit history permanently; no recoverable copy is kept. A metadata-only audit event may record who deleted it, when, and which request it belonged to, without retaining the deleted text.
 - **2026-12-17:** Agreed that Owner approval and publishing are separate explicit actions. Approval sets the request to Approved without changing student-facing content; the Owner separately initiates publishing, and Published is recorded only after verified success.
+- **2026-12-17:** Agreed that the Owner may retry a failed publish on the same approved request, without creating a new content request. Each attempt is tracked separately; retry must account for stale content and partial application, and Published is recorded only after verified success.

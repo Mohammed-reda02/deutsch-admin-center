@@ -349,7 +349,7 @@ Each work package requires review of its exact files/services and explicit Owner
 The following must be answered before 1C:
 1. The Owner selected a new, separate Firebase project for central admin identity and review records. The exact project creation/configuration and Spark/quota feasibility checks remain pending and require separate approval before any service changes.
 2. The Owner selected a GitHub App as the intended server-side credential model, with access restricted to A1/A2/B1 and the preliminary permissions recorded in Section 16. Before implementation, verify whether the existing installation can be safely narrowed; do not change its current broad access without separate approval. A fine-grained PAT is not the chosen default.
-3. The Owner designated “Shouky” as the intended Assistant with A1, A2, and B1 project scope and permission to propose additions, edits, and removals. The exact GitHub/email identity must be supplied and verified before any account is created or access is granted. All proposals remain pending Owner review; Shouky cannot approve, publish, or execute deletion.
+3. **No Assistant is currently confirmed for the initial release.** The initial release must be Owner-only. Do not create an Assistant account, send an invitation, assign project scopes, or provision Shouky (or anyone else). Assistant support is an optional future capability and requires a separate explicit Owner decision after a real person is identified. All proposals remain pending Owner review; Shouky cannot approve, publish, or execute deletion.
 4. Should the first release support lessons, exams, and shortcuts only, with dictionary editing deferred until its local-data reconciliation is designed?
 5. Which branch should receive approved content during the initial controlled test? Do not assume `main` or production.
 6. Should Owner publication create an atomic commit directly on an approved working branch, or open a pull request for an additional review step?
@@ -389,12 +389,12 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - The audit history is append-only from the application perspective.
 - Full audit-history access is Owner-only; Assistants cannot edit or delete it.
 
-### Initial Assistant designation
-- The Owner currently intends to designate “Shouky” as an Assistant across A1, A2, and B1.
-- Shouky may submit proposed additions, edits, and removals, each with a mandatory reason.
-- Shouky may view the shared queue of requests submitted by Assistants across the permitted projects, not only his own requests. This does not grant approval, publishing, deletion, user-management, system-settings, or full audit-history access.
-- These are proposals only and remain pending until Owner approval. Shouky cannot approve requests, publish content, or execute deletion.
-- Shouky's exact account identity (GitHub username or verified email, as appropriate to the eventual sign-in design) has not yet been provided. Do not create an account or grant access until the Owner supplies and confirms the exact identity.
+### Initial release account model — Owner only
+- **No Assistant has been confirmed.** The initial release will operate with the Owner account only.
+- Do not create Assistant records, send invitations, grant project scopes, or provision Shouky or any other person.
+- The Owner must be able to use the complete content-management and review workflow without an Assistant account.
+- Assistant role support remains an optional future capability. If the Owner later identifies a real Assistant and explicitly requests access, the Owner may invite that person by Google account email; the person must sign in with that same Google account; the server must verify the identity match; and the Owner must explicitly activate the account before permissions are granted.
+- Until then, no Assistant queue, invitations, or Assistant-only UI is required for the initial release.
 
 ### Simple dashboard and charts
 - Add a simple Owner-facing dashboard for A1, A2, and B1, with combined totals and a per-project filter.
@@ -411,7 +411,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 
 - [x] Owner created the separate Firebase project and completed initial Web App, Google Authentication, and Firestore setup on Spark; future security-rule changes and application integration remain pending.
 - [x] Owner selected GitHub App as the intended credential model and approved the preliminary least-privilege design; actual installation narrowing and permission changes remain unapproved and pending.
-- [x] Owner designated Shouky as the intended Assistant for A1/A2/B1 with proposal-only add/edit/removal permissions; exact account identity and actual account provisioning remain pending.
+- [x] Initial release set to Owner-only; no Assistant has been confirmed or provisioned. Assistant invitations and role management are deferred as optional future functionality.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.
 - [ ] Owner approves the target working branch and publishing model.
 - [ ] Owner approves the exact 1C scope and files/services to be changed.
@@ -477,3 +477,12 @@ The Owner approved this permission set as the preliminary design only:
 - The initial Owner record must be bootstrapped through an explicit, one-time, server-controlled process after securely identifying the Owner's Firebase UID. Never promote the first account to Owner automatically.
 - Assistants cannot write or modify admin-user records, role fields, project scopes, or account status.
 - This is a schema/authorization design decision only. No Firestore documents, rules, application code, credentials, or service configuration have been changed.
+
+
+## 20. Initial release clarification — Owner-only (2026-12-17)
+
+- The Owner clarified that no Assistant is currently confirmed and does not want the project plan to assume that an Assistant exists.
+- The initial release is Owner-only. The Owner must be able to perform all initial admin tasks without inviting or provisioning another person.
+- Do not create Assistant accounts, send invitations, assign Assistant project scopes, or provision Shouky or anyone else in the initial release.
+- Assistant roles, shared queues, and Google-account invitations remain optional future functionality. If later needed, the Owner will identify the person and explicitly request access. The future invitation flow uses the same Google account email, server-side identity matching, and explicit Owner activation before permissions are granted.
+- This clarification supersedes the earlier provisional designation of Shouky as the intended initial Assistant. No application code, Firebase data/rules, Vercel configuration, or student applications have been changed.

@@ -154,6 +154,11 @@ Example: an assistant wants to edit a B1 lesson.
 
 **Agreed planning decision (2026-12-17):** the Owner must be able to preview a proposed change as it would appear in the relevant student application (A1, A2, or B1) before making the approval decision and again before publishing when needed. The preview should use the target project's actual presentation rules and relevant content context, so the Owner can assess both the content and its student-facing appearance. Preview is read-only and isolated: opening or refreshing it must not modify live student content, submit a request, approve it, or publish it. Clearly identify the project and content item being previewed, and distinguish the proposed version from the currently published version. If a faithful preview cannot be produced because required assets, data, or rendering behavior are unavailable, show that limitation clearly rather than presenting an inaccurate preview as exact. The implementation approach must be validated against the A1/A2/B1 repositories before coding.
 
+
+### 6.2 Side-by-side comparison of current and proposed content
+
+**Agreed planning decision (2026-12-17):** in addition to the student-app preview, the Owner can compare the currently published version and the proposed version side by side before approval and publishing. The comparison must make additions, edits, and removals easy to identify, while preserving enough surrounding context to understand the change. For content that does not yet exist (Add), the current side should clearly indicate that no published version exists; for Delete, the proposed side should clearly indicate the requested removal. This comparison is read-only and does not change request status or live student content. Exact visual treatment and diff behavior will be determined after inspecting the A1/A2/B1 content structures; do not assume all content types can use one identical diff renderer.
+
 ## 7. Submitted-request immutability
 
 Proposed protection:
@@ -377,3 +382,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed to add the lifecycle status **Rolled Back** after a successful Owner-initiated rollback. The original Published event remains in history; incomplete rollback must not be marked Rolled Back.
 - **2026-12-17:** Agreed to maintain a separate chronological timeline of all publish, retry, and rollback attempts, with full visibility for the Owner and per-attempt outcomes; previous attempt records must be preserved.
 - **2026-12-17:** Agreed that the Owner can preview a proposal in the relevant A1/A2/B1 student-app presentation before approval and publishing. Preview must be read-only, clearly identify the proposed version, and never modify live content.
+- **2026-12-17:** Agreed to provide the Owner with a read-only side-by-side comparison of currently published and proposed content, with additions, edits, and removals clearly identifiable. Exact rendering will be validated against each project's content structure.

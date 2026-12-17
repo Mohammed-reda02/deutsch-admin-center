@@ -465,3 +465,15 @@ The Owner approved this permission set as the preliminary design only:
 - Important: Firebase Admin SDK access bypasses Firestore Security Rules. Therefore the API authorization checks are mandatory, and deny-all client rules remain in place as defense in depth; they do not protect against a compromised or incorrectly authorized server.
 - No direct client Firestore SDK access is to be added for admin collections.
 - The current Firestore deny-all rules remain unchanged. This is an architecture decision only; it does not authorize code changes, credential creation, rule deployment, or Firebase configuration changes.
+
+
+## 19. Owner-approved admin-user record design (2026-12-17)
+
+- Store central admin-user records in the separate admin Firestore database.
+- Each record is keyed by the Firebase Authentication UID; never use a browser-supplied role or UID as authorization proof.
+- Record fields: UID, display name, role (Owner or Assistant), active/disabled status, allowed project IDs (A1/A2/B1), created timestamp, updated timestamp, and the actor/timestamp for access grants or changes.
+- Only the Owner may create, disable, re-enable, or change Assistant roles and project scopes through authorized server API endpoints.
+- The server must load the current record on every privileged request and deny access if the record is missing, disabled, malformed, or outside the requested project scope.
+- The initial Owner record must be bootstrapped through an explicit, one-time, server-controlled process after securely identifying the Owner's Firebase UID. Never promote the first account to Owner automatically.
+- Assistants cannot write or modify admin-user records, role fields, project scopes, or account status.
+- This is a schema/authorization design decision only. No Firestore documents, rules, application code, credentials, or service configuration have been changed.

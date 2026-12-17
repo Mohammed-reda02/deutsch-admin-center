@@ -1,0 +1,312 @@
+# Content Request Lifecycle & Permissions
+
+> Project: `deutsch-admin-center`  
+> Status: Planning / design reference — **not an implementation specification until each proposed rule is approved**.  
+> Branch: `planning`  
+> Last updated: 2026-12-17
+
+This document is the durable, detailed reference for content-request permissions, review workflow, lifecycle states, conflict handling, and the decisions made during planning. Update this file as new decisions are approved. Keep approved decisions separate from proposals that still need the Owner's confirmation.
+
+## 1. Purpose and core principle
+
+The Admin Center will let authorized assistants propose content changes for the A1, A2, and B1 student projects. Assistants prepare requests; the Owner retains final control.
+
+**No assistant proposal changes student-facing content by itself.** A proposal must pass Owner review and the publishing process before it becomes live.
+
+This is a planning document only. Its existence does not authorize implementation, deployment, Firebase rule changes, or changes to the student applications.
+
+## 2. Roles and permissions
+
+### 2.1 Owner
+
+The Owner is the sole authority for final administrative decisions. The Owner may:
+
+- Review content requests.
+- Approve or reject requests.
+- Publish approved changes.
+- Execute a deletion after approval, through the controlled workflow.
+- View the full audit history.
+- Create, disable, reactivate, and update assistant accounts, roles, and project scopes.
+- Manage administrative settings.
+
+The Owner account must be explicitly bootstrapped through a one-time, server-controlled process. The first person to sign in must **not** automatically become Owner.
+
+### 2.2 Assistant
+
+An active assistant may, within their assigned project scope:
+
+- Propose adding content.
+- Propose editing existing content.
+- Request deletion of existing content.
+- Submit requests for Owner review.
+- View the shared pending-review queue for projects within their allowed scope.
+- View request status and Owner feedback.
+
+Every add, edit, or deletion request must include a reason. The reason is mandatory.
+
+An assistant may **not**:
+
+- Approve or reject requests.
+- Publish content.
+- Execute a deletion.
+- Manage users, roles, permissions, project scopes, or administrative settings.
+- Modify an already-submitted request.
+- Delete or rewrite the historical record of a request.
+- View the full audit history reserved for the Owner.
+
+### 2.3 Shouky
+
+Shouky is the intended assistant for A1/A2/B1, subject to exact identity verification before access is granted.
+
+The agreed visibility model is a **shared assistant queue**: Shouky can see all assistants' pending requests within the projects allowed for Shouky, not only requests created by Shouky.
+
+Shared visibility does not grant decision-making authority. Shouky remains subject to all Assistant restrictions above.
+
+Shouky's exact GitHub username or verified account identity has not yet been supplied/confirmed. Do not provision access based on the display name alone.
+
+## 3. Supported request types
+
+A content request may represent one of these operations:
+
+| Operation | Meaning | Required information |
+|---|---|---|
+| Add | Propose new content | Project, content category, proposed content, mandatory reason |
+| Edit | Propose changes to existing content | Project, content category, current/original content reference or snapshot, proposed content, mandatory reason |
+| Delete | Request removal of existing content | Project, content category, target content reference or snapshot, mandatory reason |
+
+Project scope is one of A1, A2, or B1, subject to the requester's assigned permissions.
+
+Content categories discussed for the Admin Center include:
+
+- Lessons
+- Dictionary
+- Exams / exam questions
+- Shortcuts
+
+The exact supported content categories and their data schemas must be verified against the current repositories before implementation.
+
+## 4. Request information and history
+
+The proposed request record should preserve enough information for the Owner to understand exactly what was requested and what version it was based on.
+
+Expected information includes:
+
+- Unique request ID.
+- Project: A1, A2, or B1.
+- Content category.
+- Operation: Add, Edit, or Delete.
+- Request creator identity.
+- Mandatory reason.
+- Creation and submission timestamps.
+- Original content reference and/or immutable snapshot, when applicable.
+- Proposed content, for Add and Edit.
+- Current lifecycle status.
+- Owner decision, feedback, actor, and timestamp.
+- Publishing result and timestamp, if applicable.
+- Link to a prior request when the request is a revision of an earlier request.
+
+The final schema remains subject to implementation planning and repository inspection.
+
+## 5. Proposed lifecycle states
+
+The following state model has been proposed for review:
+
+| State | Meaning |
+|---|---|
+| Draft | The assistant is preparing the request; it has not been submitted |
+| Pending Review | The request has been submitted and awaits the Owner |
+| Approved | The Owner approved the proposal; publishing has not necessarily succeeded |
+| Rejected | The Owner rejected the proposal |
+| Published | The approved change was successfully applied to the student-facing content |
+| Failed | A publishing/application attempt failed and needs investigation or retry |
+
+Important distinction: **Approved is not the same as Published.** Approval records the Owner's decision. Published should only be recorded after the system verifies that the content change was successfully applied.
+
+The exact transition rules, retry behavior, and whether additional states are needed remain to be confirmed.
+
+## 6. Proposed submission and review flow
+
+Example: an assistant wants to edit a B1 lesson.
+
+1. The assistant selects the B1 project and the relevant content item.
+2. The assistant chooses Edit.
+3. The system presents the current content as the starting point.
+4. The assistant prepares the proposed version.
+5. The assistant enters a reason. The reason is required.
+6. The assistant submits the request for review.
+7. The request becomes Pending Review.
+8. The request appears in the shared pending queue for authorized reviewers/assistants within their allowed project scope; the Owner can review it.
+9. The Owner compares the current version with the proposal and its reason.
+10. The Owner approves or rejects the request.
+11. If approved, publishing is a separate controlled step.
+12. The request becomes Published only after successful application; a failed application must not be shown as successfully published.
+
+The exact UI and whether approval and publishing are separate Owner actions or a controlled sequence still need confirmation.
+
+## 7. Submitted-request immutability
+
+Proposed protection:
+
+After a request has been submitted (Pending Review), its submitted content and reason should be immutable.
+
+The submitting assistant must not be able to:
+
+- Edit the submitted proposal or its reason.
+- Delete the request.
+- Change its status.
+- Approve or reject it.
+- Publish it or apply it directly.
+
+If a correction is needed, create a separate request. Preserve the original request and its history so the review trail remains trustworthy.
+
+This prevents a request from silently changing after the Owner has begun reviewing it.
+
+## 8. Revisions after rejection
+
+**Agreed planning decision (2026-12-17):** an assistant may create a new request based on a rejected request.
+
+Proposed behavior:
+
+1. The assistant opens the rejected request.
+2. The assistant chooses “Create New Revision” (label is provisional).
+3. The system copies the relevant project, content category, operation, reason, and proposal into a new Draft.
+4. The assistant may edit the new Draft and provide an updated mandatory reason.
+5. The assistant submits the new request.
+6. The new request receives its own ID and lifecycle; it does not overwrite the rejected request.
+7. The new request records a reference to the rejected request it came from.
+8. The original rejected request remains preserved in history.
+
+The old request stays Rejected. Creating a revision does not reopen it or change its decision.
+
+## 9. Concurrent edits and stale-content conflicts
+
+### Example
+
+- Assistant A submits an edit based on version 1 of a lesson.
+- Assistant B also submits an edit based on version 1.
+- The Owner approves and publishes Assistant A's request, producing version 2.
+- Assistant B's proposal is now based on stale content.
+
+Proposed safeguard:
+
+- Each Edit/Delete request records the source version or a reliable snapshot/fingerprint of the content it was based on.
+- Before applying an approved change, the server compares the request's base version with the current content version.
+- If the content has changed since the request was created, the system blocks automatic application.
+- The Owner is shown that the request is stale and is given enough context to compare the old base, the new current content, and the proposal.
+- The Owner must decide how to proceed. The system must not silently overwrite newer content.
+
+The exact resolution options (revise request, rebase, or explicitly approve a reconciled version) remain open for design.
+
+## 10. Audit trail
+
+A durable audit trail is required for accountability.
+
+At minimum, the design should record important events such as:
+
+- Request created.
+- Request submitted.
+- Owner approved or rejected.
+- Owner feedback added.
+- Publishing started, succeeded, or failed.
+- A revision was created from an earlier request.
+- Relevant administrative permission changes.
+
+Each event should identify the actor and timestamp. The full audit history is Owner-only under the current design. Assistants may see request information and status needed for their work, but not the full audit history.
+
+The final event schema, retention policy, and whether audit events are append-only at the storage layer remain to be specified.
+
+## 11. Publishing and deletion safety
+
+- Assistants never publish or delete live content.
+- An approved request is not considered published until the system verifies success.
+- A failed publish must remain visibly failed/pending remediation; it must not produce a false success message.
+- Deletion requests require a reason and Owner approval.
+- The actual deletion must be a controlled Owner-authorized server operation.
+- Where practical, preserve the deleted content or a recoverable snapshot in the audit/history design before applying deletion. Exact retention and restore behavior still need a decision.
+- Multi-file changes require special care: partial success must be detected and reported accurately; the system must not claim that the entire request was published if only some files changed.
+
+## 12. Security and server-side enforcement
+
+The agreed architecture is that administrative data reads and writes go through the central Server API.
+
+- The browser sends a Firebase Authentication ID token to the API.
+- The server validates the token (signature, issuer, audience, and expiry).
+- The server reads the current admin-user record and checks that the account exists, is Active, has a valid role, and is authorized for the requested project and action.
+- The server performs privileged data access using server-side credentials.
+- No privileged credential or GitHub Personal Access Token may be exposed in browser code, client bundles, source maps, localStorage, sessionStorage, or API responses.
+- Assistants' restrictions must be enforced on the server, not merely by hiding UI buttons.
+- Firebase Admin SDK bypasses Firestore Security Rules, so server-side authorization checks are mandatory.
+- Firestore client rules currently remain deny-all. Do not change them as part of this planning document.
+
+## 13. Related admin-user record design
+
+The current planned admin-user record is keyed by Firebase Auth UID and includes:
+
+- UID
+- displayName
+- role: Owner / Assistant
+- status: Active / Disabled
+- allowedProjects: A1 / A2 / B1
+- createdAt
+- updatedAt
+- actor/timestamp information for grants or changes
+
+The server must check the current record on every privileged request. Missing, disabled, malformed, or out-of-scope records must be denied.
+
+Only the Owner can manage assistant roles, status, and project scopes.
+
+## 14. Decisions and open questions
+
+### Agreed decisions
+
+- Assistants can propose Add, Edit, and Delete operations.
+- A mandatory reason is required for every request.
+- All assistant proposals remain subject to Owner review.
+- Assistants cannot approve, reject, publish, or execute deletion.
+- Shouky can see the shared pending queue within assigned project scope, not only Shouky's own requests.
+- Shouky cannot access full audit history or privileged administrative actions.
+- A submitted request should not be editable by its creator; corrections use a separate request.
+- An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
+- Administrative Firestore access is server-only; browser code does not access admin collections directly.
+
+### Proposed details still requiring explicit confirmation
+
+- Confirm the full lifecycle state model and allowed transitions.
+- Confirm whether Owner approval and publishing are separate actions or one controlled Owner workflow.
+- Confirm exact content categories and request payload structure.
+- Confirm the stale-conflict resolution flow.
+- Confirm audit event schema and retention.
+- Confirm deletion recovery/retention behavior.
+- Confirm whether assistants can see all request statuses or only the shared Pending Review queue plus their own request history.
+- Confirm whether assistants can add comments or respond to Owner feedback without creating a new request.
+
+## 15. Scope guardrails
+
+This document records planning decisions only. It does not authorize:
+
+- Starting Phase 1C implementation.
+- Editing application code.
+- Creating or changing Firebase documents or Security Rules.
+- Adding Firebase SDK access to the browser.
+- Configuring Vercel deployment or production domains.
+- Deploying to production.
+- Changing A1, A2, or B1 student applications.
+- Merging branches or changing the default branch.
+- Enabling paid services, billing, or trials.
+
+Any implementation phase or external service change requires separate, explicit Owner approval.
+
+## 16. Update procedure for future decisions
+
+When a new detail is discussed:
+
+1. Add it under the relevant section.
+2. Mark it clearly as **Agreed decision**, **Proposed**, or **Open question**.
+3. Add a dated entry to the decision history below.
+4. Do not silently convert a proposal into an approved rule.
+5. Preserve previous decisions and explain any superseded rule rather than erasing its history.
+
+### Decision history
+
+- **2026-12-17:** Created this lifecycle and permissions reference.
+- **2026-12-17:** Recorded the agreed ability to create a new revision from a rejected request while preserving the original rejected request.

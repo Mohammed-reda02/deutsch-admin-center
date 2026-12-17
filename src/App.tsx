@@ -58,98 +58,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   }
 }
 
-function App() {
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState("");
-
-  useEffect(() => {
-    if (!auth) {
-      setAuthLoading(false);
-      return;
-    }
-
-    return onAuthStateChanged(
-      auth,
-      (user) => {
-        setAuthUser(user);
-        setAuthLoading(false);
-      },
-      () => {
-        setAuthError("تعذر التحقق من حالة تسجيل الدخول. حدّث الصفحة وحاول مرة أخرى.");
-        setAuthLoading(false);
-      },
-    );
-  }, []);
-
-  async function handleGoogleSignIn() {
-    if (!auth) return;
-    setAuthError("");
-    try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      const messages: Record<string, string> = {
-        "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول قبل اكتمال العملية.",
-        "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
-        "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
-        "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
-      };
-      setAuthError(messages[code ?? ""] ?? "تعذر تسجيل الدخول. راجع إعدادات Firebase وحاول مرة أخرى.");
-    }
-  }
-
-  async function handleSignOut() {
-    if (!auth) return;
-    setAuthError("");
-    try {
-      await signOut(auth);
-      setAuthUser(null);
-    } catch {
-      setAuthError("تعذر تسجيل الخروج. حاول مرة أخرى.");
-    }
-  }
-
-  if (authLoading) {
-    return <main className="auth-gate" dir="rtl"><section className="auth-card"><div className="brand-mark">D<span>.</span></div><h1>جاري التحقق من جلسة الدخول</h1><p>لحظة واحدة...</p></section></main>;
-  }
-
-  if (!auth) {
-    return <main className="auth-gate" dir="rtl"><section className="auth-card">
-      <div className="brand-mark">D<span>.</span></div>
-      <div className="eyebrow">DEUTSCH CENTER · ADMIN</div>
-      <h1>إعداد Firebase مطلوب</h1>
-      <p>تم تجهيز تسجيل الدخول، لكن إعدادات تطبيق Firebase غير موجودة في بيئة التشغيل.</p>
-      <p className="auth-help">انسخ ملف <code>.env.example</code> إلى <code>.env.local</code> وأضف بيانات Web App العامة من إعدادات مشروع <strong>deutsch-center-admin</strong>.</p>
-      <p className="auth-help">لا تضع أي مفاتيح خاصة أو بيانات Admin SDK هنا.</p>
-      {authError && <div className="auth-error" role="alert">{authError}</div>}
-    </section></main>;
-  }
-
-  if (!authUser) {
-    return <main className="auth-gate" dir="rtl"><section className="auth-card">
-      <div className="brand-mark">D<span>.</span></div>
-      <div className="eyebrow">DEUTSCH CENTER · ADMIN</div>
-      <h1>تسجيل دخول المالك</h1>
-      <p>سجّل الدخول باستخدام حساب Google للمتابعة إلى خطوة التحقق من صلاحيات المالك.</p>
-      <button className="google-signin-button" onClick={handleGoogleSignIn}>
-        <span aria-hidden="true">G</span> المتابعة باستخدام Google
-      </button>
-      {authError && <div className="auth-error" role="alert">{authError}</div>}
-      <small className="auth-footnote">تسجيل الدخول وحده لا يمنح صلاحية الإدارة.</small>
-    </section></main>;
-  }
-
-  return <main className="auth-gate" dir="rtl"><section className="auth-card">
-    <div className="brand-mark">D<span>.</span></div>
-    <div className="eyebrow">تم التحقق من الهوية</div>
-    <h1>تم تسجيل الدخول بنجاح</h1>
-    <p>{authUser.displayName || "حساب Google"} · {authUser.email}</p>
-    <div className="auth-notice">الخطوة الحالية تتحقق من الهوية فقط. لن تظهر لوحة الإدارة قبل إضافة تحقق صلاحيات Owner على الخادم في المرحلة التالية.</div>
-    <button className="auth-secondary-button" onClick={handleSignOut}>تسجيل الخروج</button>
-    {authError && <div className="auth-error" role="alert">{authError}</div>}
-  </section></main>;
-
+function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [activeProject, setActiveProject] = useState<ProjectId>("A1");
   const [contentType, setContentType] = useState<ContentType>("all");
   const [query, setQuery] = useState("");
@@ -339,6 +248,92 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function App() {
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    if (!auth) {
+      setAuthLoading(false);
+      return;
+    }
+
+    return onAuthStateChanged(
+      auth,
+      (user) => {
+        setAuthUser(user);
+        setAuthLoading(false);
+      },
+      () => {
+        setAuthError("تعذر التحقق من حالة تسجيل الدخول. حدّث الصفحة وحاول مرة أخرى.");
+        setAuthLoading(false);
+      },
+    );
+  }, []);
+
+  async function handleGoogleSignIn() {
+    if (!auth) return;
+    setAuthError("");
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      const messages: Record<string, string> = {
+        "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول قبل اكتمال العملية.",
+        "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
+        "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
+        "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
+      };
+      setAuthError(messages[code ?? ""] ?? "تعذر تسجيل الدخول. راجع إعدادات Firebase وحاول مرة أخرى.");
+    }
+  }
+
+  async function handleSignOut() {
+    if (!auth) return;
+    setAuthError("");
+    try {
+      await signOut(auth);
+      setAuthUser(null);
+    } catch {
+      setAuthError("تعذر تسجيل الخروج. حاول مرة أخرى.");
+    }
+  }
+
+  if (authLoading) {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card"><div className="brand-mark">D<span>.</span></div><h1>جاري التحقق من جلسة الدخول</h1><p>لحظة واحدة...</p></section></main>;
+  }
+
+  if (!auth) {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <div className="eyebrow">DEUTSCH CENTER · ADMIN</div>
+      <h1>إعداد Firebase مطلوب</h1>
+      <p>تم تجهيز تسجيل الدخول، لكن إعدادات تطبيق Firebase غير موجودة في بيئة التشغيل.</p>
+      <p className="auth-help">انسخ ملف <code>.env.example</code> إلى <code>.env.local</code> وأضف بيانات Web App العامة من إعدادات مشروع <strong>deutsch-center-admin</strong>.</p>
+      <p className="auth-help">لا تضع أي مفاتيح خاصة أو بيانات Admin SDK هنا.</p>
+      {authError && <div className="auth-error" role="alert">{authError}</div>}
+    </section></main>;
+  }
+
+  if (!authUser) {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <div className="eyebrow">DEUTSCH CENTER · ADMIN</div>
+      <h1>تسجيل دخول المالك</h1>
+      <p>سجّل الدخول باستخدام حساب Google للمتابعة إلى لوحة الإدارة التجريبية.</p>
+      <button className="google-signin-button" onClick={handleGoogleSignIn}>
+        <span aria-hidden="true">G</span> المتابعة باستخدام Google
+      </button>
+      {authError && <div className="auth-error" role="alert">{authError}</div>}
+      <small className="auth-footnote">تسجيل الدخول يثبت الهوية فقط؛ صلاحيات Owner على الخادم ستُضاف في المرحلة التالية قبل أي عمليات إدارية فعلية.</small>
+    </section></main>;
+  }
+
+  return <Dashboard user={authUser} onSignOut={handleSignOut} />;
 }
 
 export default App;

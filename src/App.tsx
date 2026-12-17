@@ -11,6 +11,8 @@ type ServerIdentity = {
 type ServerVerification =
   | { status: "idle" | "checking" }
   | { status: "verified"; identity: ServerIdentity }
+  | { status: "bootstrap_required"; identity: ServerIdentity }
+  | { status: "denied"; identity: ServerIdentity }
   | { status: "failed"; message: string };
 
 type ProjectId = "A1" | "A2" | "B1";
@@ -268,6 +270,9 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [serverVerification, setServerVerification] = useState<ServerVerification>({ status: "idle" });
   const [verificationAttempt, setVerificationAttempt] = useState(0);
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
+  const [bootstrapBusy, setBootstrapBusy] = useState(false);
+  const [bootstrapError, setBootstrapError] = useState("");
 
   useEffect(() => {
     if (!auth) {
@@ -312,6 +317,7 @@ function App() {
         const payload = await response.json().catch(() => null) as {
           authenticated?: boolean;
           identity?: ServerIdentity;
+          authorization?: "owner" | "bootstrap_required" | "denied";
           error?: string;
         } | null;
 
@@ -329,7 +335,13 @@ function App() {
           throw new Error(message);
         }
 
-        setServerVerification({ status: "verified", identity: payload.identity });
+        if (payload.authorization === "owner") {
+          setServerVerification({ status: "verified", identity: payload.identity });
+        } else if (payload.authorization === "bootstrap_required") {
+          setServerVerification({ status: "bootstrap_required", identity: payload.identity });
+        } else {
+          setServerVerification({ status: "denied", identity: payload.identity });
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
         setServerVerification({
@@ -372,6 +384,45 @@ function App() {
     }
   }
 
+  async function handleOwnerBootstrap() {
+    if (!authUser || !bootstrapSecret.trim()) {
+      setBootstrapError("اكتب رمز التهيئة أولًا.");
+      return;
+    }
+
+    setBootstrapBusy(true);
+    setBootstrapError("");
+    try {
+      const idToken = await authUser.getIdToken();
+      const response = await fetch("/api/auth/bootstrap-owner", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "X-Owner-Bootstrap-Secret": bootstrapSecret,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => null) as { error?: string; success?: boolean } | null;
+
+      if (!response.ok || payload?.success !== true) {
+        const message = payload?.error === "bootstrap_already_used"
+          ? "تم استخدام التهيئة لمرة واحدة بالفعل. أعد تحميل الصفحة للتحقق من صلاحية المالك."
+          : response.status === 403
+            ? "رمز التهيئة غير صحيح أو هذا الحساب غير مخوّل."
+            : "تعذر إكمال تهيئة المالك. راجع إعدادات Preview وحاول مرة أخرى.";
+        throw new Error(message);
+      }
+
+      setBootstrapSecret("");
+      setVerificationAttempt((attempt) => attempt + 1);
+    } catch (error) {
+      setBootstrapError(error instanceof Error ? error.message : "تعذر تهيئة حساب المالك.");
+    } finally {
+      setBootstrapBusy(false);
+    }
+  }
+
   if (authLoading) {
     return <main className="auth-gate" dir="rtl"><section className="auth-card"><div className="brand-mark">D<span>.</span></div><h1>جاري التحقق من جلسة الدخول</h1><p>لحظة واحدة...</p></section></main>;
   }
@@ -407,6 +458,39 @@ function App() {
       <div className="brand-mark">D<span>.</span></div>
       <h1>جاري التحقق من الهوية على الخادم</h1>
       <p>تم تسجيل الدخول، وجارٍ التحقق من Firebase ID Token قبل فتح لوحة العرض.</p>
+    </section></main>;
+  }
+
+  if (serverVerification.status === "bootstrap_required") {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <div className="eyebrow">DEUTSCH CENTER · OWNER SETUP</div>
+      <h1>تهيئة حساب المالك</h1>
+      <p>تم التحقق من هويتك. أدخل رمز التهيئة السري الذي أضفته إلى متغيرات Preview لإتمام إنشاء صلاحية Owner لمرة واحدة.</p>
+      <label className="auth-help" htmlFor="owner-bootstrap-secret">رمز التهيئة</label>
+      <input
+        id="owner-bootstrap-secret"
+        type="password"
+        autoComplete="off"
+        value={bootstrapSecret}
+        onChange={(event) => setBootstrapSecret(event.target.value)}
+        className="auth-input"
+      />
+      {bootstrapError && <div className="auth-error" role="alert">{bootstrapError}</div>}
+      <button className="google-signin-button" disabled={bootstrapBusy || !bootstrapSecret.trim()} onClick={handleOwnerBootstrap}>
+        {bootstrapBusy ? "جارٍ إنشاء صلاحية المالك..." : "تأكيد تهيئة المالك"}
+      </button>
+      <small className="auth-footnote">يُستخدم الرمز لإجراء واحد فقط، ولا يتم حفظه في المتصفح.</small>
+      <button className="auth-signout-button" onClick={handleSignOut}>تسجيل الخروج</button>
+    </section></main>;
+  }
+
+  if (serverVerification.status === "denied") {
+    return <main className="auth-gate" dir="rtl"><section className="auth-card">
+      <div className="brand-mark">D<span>.</span></div>
+      <h1>لا توجد صلاحية إدارية</h1>
+      <p>تم التحقق من هويتك، لكن هذا الحساب غير مسجل كمالك نشط في نظام الإدارة.</p>
+      <button className="auth-signout-button" onClick={handleSignOut}>تسجيل الخروج</button>
     </section></main>;
   }
 

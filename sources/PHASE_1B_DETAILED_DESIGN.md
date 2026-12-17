@@ -348,7 +348,7 @@ Each work package requires review of its exact files/services and explicit Owner
 
 The following must be answered before 1C:
 1. The Owner selected a new, separate Firebase project for central admin identity and review records. The exact project creation/configuration and Spark/quota feasibility checks remain pending and require separate approval before any service changes.
-2. Will the server use a restricted GitHub App installation or a server-side fine-grained PAT? Confirm least-privilege feasibility without exposing secrets.
+2. The Owner selected a GitHub App as the intended server-side credential model, with access restricted to A1/A2/B1 and the preliminary permissions recorded in Section 16. Before implementation, verify whether the existing installation can be safely narrowed; do not change its current broad access without separate approval. A fine-grained PAT is not the chosen default.
 3. Which people will be Assistants, and what project scopes should each receive? Do not add anyone until the Owner supplies and approves the list.
 4. Should the first release support lessons, exams, and shortcuts only, with dictionary editing deferred until its local-data reconciliation is designed?
 5. Which branch should receive approved content during the initial controlled test? Do not assume `main` or production.
@@ -394,7 +394,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 ## 16. Approval checklist
 
 - [x] Owner selected a new, separate Firebase project for central admin identity/storage; exact project creation/configuration and Spark feasibility verification remain pending.
-- [ ] Owner approves the GitHub credential model and least-privilege scope.
+- [x] Owner selected GitHub App as the intended credential model and approved the preliminary least-privilege design; actual installation narrowing and permission changes remain unapproved and pending.
 - [ ] Owner confirms Assistant accounts and project scopes.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.
 - [ ] Owner approves the target working branch and publishing model.

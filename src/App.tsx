@@ -1,0 +1,206 @@
+import { useMemo, useState } from "react";
+
+type ProjectId = "A1" | "A2" | "B1";
+type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
+
+type Project = {
+  id: ProjectId;
+  name: string;
+  level: string;
+  description: string;
+  lessons: number;
+  quizzes: number;
+  shortcuts: number;
+  color: string;
+  initials: string;
+};
+
+const projects: Project[] = [
+  { id: "A1", name: "Spektrum Deutsch A1", level: "مستوى مبتدئ", description: "أساسيات اللغة الألمانية وبناء القواعد الأولى.", lessons: 12, quizzes: 8, shortcuts: 34, color: "mint", initials: "A1" },
+  { id: "A2", name: "Spektrum Deutsch A2", level: "مستوى ما قبل المتوسط", description: "توسيع المفردات والتراكيب والتواصل اليومي.", lessons: 10, quizzes: 10, shortcuts: 46, color: "violet", initials: "A2" },
+  { id: "B1", name: "Deutsch Spektrum B1", level: "مستوى متوسط", description: "تطوير الفهم والتعبير والاستعداد للمستوى B1.", lessons: 12, quizzes: 9, shortcuts: 52, color: "amber", initials: "B1" },
+];
+
+const sampleContent = [
+  { id: "lesson-01", title: "Kapitel 1 — Guten Tag!", type: "lessons" as const, project: "A1", updated: "بيانات تجريبية" },
+  { id: "quiz-01", title: "اختبار المفردات — Kapitel 1", type: "quizzes" as const, project: "A1", updated: "بيانات تجريبية" },
+  { id: "shortcut-01", title: "Personalpronomen", type: "shortcuts" as const, project: "A1", updated: "بيانات تجريبية" },
+  { id: "lesson-02", title: "Kapitel 2 — Freunde", type: "lessons" as const, project: "A2", updated: "بيانات تجريبية" },
+  { id: "quiz-02", title: "Grammatik — Kapitel 2", type: "quizzes" as const, project: "A2", updated: "بيانات تجريبية" },
+  { id: "lesson-03", title: "Kapitel 1 — Beziehungen", type: "lessons" as const, project: "B1", updated: "بيانات تجريبية" },
+  { id: "shortcut-02", title: "Nebensätze mit weil", type: "shortcuts" as const, project: "B1", updated: "بيانات تجريبية" },
+];
+
+const contentLabels: Record<ContentType, string> = {
+  all: "كل المحتوى",
+  lessons: "الدروس",
+  quizzes: "الاختبارات",
+  shortcuts: "الشورتكات",
+};
+
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  switch (name) {
+    case "grid": return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>;
+    case "book": return <svg {...common}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8"/></svg>;
+    case "chart": return <svg {...common}><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>;
+    case "settings": return <svg {...common}><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>;
+    case "search": return <svg {...common}><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>;
+    case "chevron": return <svg {...common}><path d="m9 18 6-6-6-6"/></svg>;
+    case "arrow": return <svg {...common}><path d="M5 12h14M13 6l6 6-6 6"/></svg>;
+    case "plus": return <svg {...common}><path d="M12 5v14M5 12h14"/></svg>;
+    case "external": return <svg {...common}><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>;
+    case "clock": return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>;
+    case "check": return <svg {...common}><path d="m5 12 4 4L19 6"/></svg>;
+    default: return <svg {...common}><circle cx="12" cy="12" r="9"/></svg>;
+  }
+}
+
+function App() {
+  const [activeProject, setActiveProject] = useState<ProjectId>("A1");
+  const [contentType, setContentType] = useState<ContentType>("all");
+  const [query, setQuery] = useState("");
+  const [activePage, setActivePage] = useState("overview");
+
+  const selectedProject = projects.find((project) => project.id === activeProject)!;
+  const filteredContent = useMemo(() => sampleContent.filter((item) =>
+    item.project === activeProject &&
+    (contentType === "all" || item.type === contentType) &&
+    item.title.toLowerCase().includes(query.toLowerCase())
+  ), [activeProject, contentType, query]);
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">D<span>.</span></div>
+          <div><strong>Deutsch Center</strong><small>ADMINISTRATION</small></div>
+        </div>
+
+        <div className="sidebar-label">القائمة الرئيسية</div>
+        <nav className="main-nav" aria-label="القائمة الرئيسية">
+          <button className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><Icon name="grid"/>نظرة عامة</button>
+          <button className={activePage === "content" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("content")}><Icon name="book"/>إدارة المحتوى</button>
+          <button className={activePage === "activity" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("activity")}><Icon name="chart"/>سجل النشاط</button>
+        </nav>
+
+        <div className="sidebar-label projects-label">المشاريع</div>
+        <div className="side-projects">
+          {projects.map((project) => (
+            <button key={project.id} className={activeProject === project.id ? "side-project selected" : "side-project"} onClick={() => { setActiveProject(project.id); setActivePage("content"); }}>
+              <span className={`project-dot ${project.color}`}>{project.initials}</span>
+              <span>{project.id} <small>{project.level}</small></span>
+              {activeProject === project.id && <span className="selected-indicator"/>}
+            </button>
+          ))}
+        </div>
+
+        <div className="sidebar-bottom">
+          <div className="owner-card">
+            <div className="owner-avatar">م</div>
+            <div><strong>حساب المالك</strong><small>وضع تجريبي</small></div>
+            <span className="online-dot"/>
+          </div>
+          <button className="nav-item settings-button" onClick={() => setActivePage("settings")}><Icon name="settings"/>الإعدادات</button>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
+          <div className="topbar-actions">
+            <span className="environment-pill"><i/>بيئة تجريبية</span>
+            <button className="icon-button" aria-label="الإشعارات"><span className="notification-dot"/>♧</button>
+            <div className="top-avatar">م</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <section className="welcome-row">
+            <div>
+              <div className="eyebrow">DEUTSCH SPEKTRUM · ADMIN CENTER</div>
+              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "صباح الخير، رضا 👋"}</h1>
+              <p>{activePage === "overview" ? "كل مشاريعك التعليمية في مكان واحد. اختار مشروع وابدأ إدارة المحتوى." : "إدارة مركزية واضحة لمحتوى مشاريع Deutsch Spektrum."}</p>
+            </div>
+            <button className="primary-button" onClick={() => setActivePage("content")}><Icon name="plus" size={18}/>استعراض المحتوى</button>
+          </section>
+
+          <section className="stats-grid" aria-label="ملخص المشاريع">
+            <div className="stat-card">
+              <div className="stat-top"><span>المشاريع المتصلة</span><span className="stat-icon blue"><Icon name="grid"/></span></div>
+              <div className="stat-value">3 <small>مشاريع</small></div>
+              <div className="stat-foot"><span className="status-check"><Icon name="check" size={13}/></span> A1 · A2 · B1 ضمن النطاق</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-top"><span>إجمالي الدروس</span><span className="stat-icon purple"><Icon name="book"/></span></div>
+              <div className="stat-value">34 <small>درسًا</small></div>
+              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-top"><span>الاختبارات</span><span className="stat-icon orange">✓</span></div>
+              <div className="stat-value">27 <small>اختبارًا</small></div>
+              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-top"><span>الشورتكات</span><span className="stat-icon green">⌘</span></div>
+              <div className="stat-value">132 <small>عنصرًا</small></div>
+              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+            </div>
+          </section>
+
+          <section className="section-heading">
+            <div><h2>المشاريع التعليمية</h2><p>اختار المشروع اللي عايز تدير محتواه</p></div>
+            <button className="text-button" onClick={() => setActivePage("content")}>عرض كل المحتوى <Icon name="arrow" size={16}/></button>
+          </section>
+
+          <section className="project-grid">
+            {projects.map((project) => (
+              <article key={project.id} className={`project-card ${activeProject === project.id ? "focused" : ""}`}>
+                <div className="project-card-head">
+                  <span className={`project-logo ${project.color}`}>{project.initials}</span>
+                  <span className="connection-state"><i/> جاهز للإدارة</span>
+                </div>
+                <div className="project-title"><h3>{project.name}</h3><span>{project.level}</span></div>
+                <p className="project-description">{project.description}</p>
+                <div className="project-metrics">
+                  <div><strong>{project.lessons}</strong><span>دروس</span></div>
+                  <div><strong>{project.quizzes}</strong><span>اختبارات</span></div>
+                  <div><strong>{project.shortcuts}</strong><span>شورتكات</span></div>
+                </div>
+                <button className="project-open" onClick={() => { setActiveProject(project.id); setActivePage("content"); }}>فتح المشروع <Icon name="arrow" size={17}/></button>
+              </article>
+            ))}
+          </section>
+
+          <section className="content-panel">
+            <div className="panel-heading">
+              <div><h2>المحتوى الأخير</h2><p>نظرة سريعة على العناصر داخل {selectedProject.id}</p></div>
+              <span className="demo-badge">بيانات تجريبية</span>
+            </div>
+            <div className="content-toolbar">
+              <div className="filter-tabs" role="group" aria-label="نوع المحتوى">
+                {(Object.keys(contentLabels) as ContentType[]).map((type) => <button key={type} className={contentType === type ? "filter-tab active" : "filter-tab"} onClick={() => setContentType(type)}>{contentLabels[type]}</button>)}
+              </div>
+              <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
+            </div>
+            <div className="content-list">
+              {filteredContent.length ? filteredContent.map((item) => (
+                <div className="content-row" key={item.id}>
+                  <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
+                  <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
+                  <span className="content-category">{contentLabels[item.type]}</span>
+                  <button className="row-action" aria-label={`فتح ${item.title}`} onClick={() => setActivePage("content")}><Icon name="external" size={17}/></button>
+                </div>
+              )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
+            </div>
+            <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
+          </section>
+
+          <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;

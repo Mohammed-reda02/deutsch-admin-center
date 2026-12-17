@@ -39,8 +39,10 @@ An active assistant may, within their assigned project scope:
 - Propose editing existing content.
 - Request deletion of existing content.
 - Submit requests for Owner review.
-- View the shared pending-review queue for projects within their allowed scope.
-- View request status and Owner feedback.
+- View the shared Pending Review queue for projects within their allowed scope, including requests submitted by other assistants.
+- View all statuses and history for requests they personally created (My Requests), including Owner feedback.
+- View the creator identity and submission date for items in the shared Pending Review queue.
+- Open shared pending requests to inspect the proposal and reason, without changing or deciding them.
 
 Every add, edit, or deletion request must include a reason. The reason is mandatory.
 
@@ -58,9 +60,12 @@ An assistant may **not**:
 
 Shouky is the intended assistant for A1/A2/B1, subject to exact identity verification before access is granted.
 
-The agreed visibility model is a **shared assistant queue**: Shouky can see all assistants' pending requests within the projects allowed for Shouky, not only requests created by Shouky.
+The agreed visibility model has two assistant views:
 
-Shared visibility does not grant decision-making authority. Shouky remains subject to all Assistant restrictions above.
+1. **Shared Queue:** Shouky can see all assistants' Pending Review requests within Shouky's allowed projects, not only requests created by Shouky. Shouky can inspect the proposal, reason, creator, and submission date, but cannot edit, approve, reject, publish, or delete the request.
+2. **My Requests:** Shouky can see all requests Shouky personally created, across their lifecycle statuses, including Owner feedback and the ability to create a new revision from a rejected request.
+
+Shouky does not see other assistants' Approved, Rejected, Published, or Failed requests merely because they belong to another assistant. Shared visibility does not grant decision-making authority. Shouky remains subject to all Assistant restrictions above.
 
 Shouky's exact GitHub username or verified account identity has not yet been supplied/confirmed. Do not provision access based on the display name alone.
 
@@ -277,7 +282,6 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
 - Confirm deletion recovery/retention behavior.
-- Confirm whether assistants can see all request statuses or only the shared Pending Review queue plus their own request history.
 - Confirm whether assistants can add comments or respond to Owner feedback without creating a new request.
 
 ## 15. Scope guardrails
@@ -310,3 +314,4 @@ When a new detail is discussed:
 
 - **2026-12-17:** Created this lifecycle and permissions reference.
 - **2026-12-17:** Recorded the agreed ability to create a new revision from a rejected request while preserving the original rejected request.
+- **2026-12-17:** Agreed assistant visibility: Shared Queue shows all assistants' Pending Review requests within allowed project scope; My Requests shows all statuses of the current assistant's own requests. Assistants do not see other assistants' non-pending request histories.

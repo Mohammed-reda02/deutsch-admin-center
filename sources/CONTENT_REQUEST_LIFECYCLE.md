@@ -149,6 +149,11 @@ Example: an assistant wants to edit a B1 lesson.
 
 **Agreed planning decision (2026-12-17): Owner approval and publishing are separate actions.** The Owner first approves or rejects the request. Approval changes the request to Approved but does not change student-facing content. The Owner then explicitly starts the separate Publish action. The request becomes Published only after the server verifies that the change was successfully applied. If publishing fails, the system records and displays the failure accurately; it must not report Published.
 
+
+### 6.1 Owner preview before approval and publishing
+
+**Agreed planning decision (2026-12-17):** the Owner must be able to preview a proposed change as it would appear in the relevant student application (A1, A2, or B1) before making the approval decision and again before publishing when needed. The preview should use the target project's actual presentation rules and relevant content context, so the Owner can assess both the content and its student-facing appearance. Preview is read-only and isolated: opening or refreshing it must not modify live student content, submit a request, approve it, or publish it. Clearly identify the project and content item being previewed, and distinguish the proposed version from the currently published version. If a faithful preview cannot be produced because required assets, data, or rendering behavior are unavailable, show that limitation clearly rather than presenting an inaccurate preview as exact. The implementation approach must be validated against the A1/A2/B1 repositories before coding.
+
 ## 7. Submitted-request immutability
 
 Proposed protection:
@@ -317,6 +322,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Maintain a separate chronological publish/rollback attempt timeline visible in full to the Owner, preserving every attempt and its outcome rather than overwriting prior records.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
+- The Owner can preview proposed changes in the target A1/A2/B1 student-app presentation before approval and publishing; preview is read-only and must not alter live content.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
 
 ### Proposed details still requiring explicit confirmation
@@ -370,3 +376,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed that the Owner may manually roll back a previously successful publish when a problem is discovered later. A reason is mandatory; the rollback is recorded separately and does not erase the original successful publish record.
 - **2026-12-17:** Agreed to add the lifecycle status **Rolled Back** after a successful Owner-initiated rollback. The original Published event remains in history; incomplete rollback must not be marked Rolled Back.
 - **2026-12-17:** Agreed to maintain a separate chronological timeline of all publish, retry, and rollback attempts, with full visibility for the Owner and per-attempt outcomes; previous attempt records must be preserved.
+- **2026-12-17:** Agreed that the Owner can preview a proposal in the relevant A1/A2/B1 student-app presentation before approval and publishing. Preview must be read-only, clearly identify the proposed version, and never modify live content.

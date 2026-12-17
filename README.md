@@ -15,7 +15,7 @@
 
 ## التشغيل المحلي
 
-يتطلب Node.js 22 أو أحدث (لـ Firebase Admin SDK):
+يتطلب Node.js 24.12 أو أحدث؛ إعداد Vercel الحالي يستخدم Node.js 26.x.
 
 ```bash
 npm install
@@ -69,6 +69,6 @@ Google sign-in proves identity only. C2.1 verifies the Firebase ID Token on the 
 - The server verifies the token with Firebase Admin SDK against the configured Firebase project. It returns identity details only and explicitly reports `authorization: not_checked`.
 - Set `FIREBASE_PROJECT_ID=deutsch-center-admin` in Vercel **Preview** environment. The API also falls back to the existing `VITE_FIREBASE_PROJECT_ID` value for the current Preview setup.
 - The project ID is not a secret. No service-account private key or Firestore access is used in C2.1. Do not put private credentials in `VITE_*` variables.
-- Firebase Admin SDK 14.x requires Node.js 22 or newer; `engines.node` pins Vercel builds to Node 22.
+- Firebase Admin SDK 14.x requires Node.js 22 or newer; the current Firebase Web SDK dependency tree requires Node.js 24.12 or newer. The existing Vercel project runtime is Node.js 26.x, so the repository leaves runtime selection to the Vercel project setting.
 - Vite's `npm run dev` serves only the frontend. Verify the API through the Vercel Preview deployment (or `vercel dev`).
 - A successful token verification is not Owner authorization. Do not enable privileged actions until the separate role-check stage is complete.

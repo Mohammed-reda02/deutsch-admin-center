@@ -182,7 +182,7 @@ function App() {
 
           <section className="content-panel">
             <div className="panel-heading">
-              <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
+              <div><h2>المحتوى الأخير</h2><p>{`نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
               <span className="demo-badge">بيانات تجريبية</span>
             </div>
             <div className="content-toolbar">

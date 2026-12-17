@@ -250,6 +250,18 @@ Each event should identify the actor and timestamp. The full audit history is Ow
 
 The final event schema, retention policy, and whether audit events are append-only at the storage layer remain to be specified.
 
+**Agreed planning decision (2026-12-17): Owner-only, immutable, searchable/exportable audit trail.** The full audit trail is visible only to the Owner. Audit events are append-only: neither assistants nor the Owner can edit or delete recorded events through the Admin Center. The Owner can search/filter the history and export it for review or backup. Each event should capture, where applicable:
+
+- Actor identity and role (Owner or Assistant).
+- Operation/action type (for example create, submit, edit proposal, request deletion, approve, reject, publish, retry, rollback, restore, resolve conflict, or permission change).
+- Affected project (A1/A2/B1), content category, and specific lesson/item or resource.
+- Event timestamp.
+- Outcome (success, failure, or partial success).
+- Relevant reason or justification, change summary, and error/failure details when applicable.
+- Related request ID, so events can be traced across the request lifecycle and its operation attempts.
+
+The audit record must distinguish an attempted operation from a verified successful result. Export and search are read-only and must not provide a way to alter or remove source audit events. The technical storage-level immutability mechanism, export format, search filters, and retention policy remain open for technical design; do not assume that UI restrictions alone make records tamper-proof.
+
 ### 10.1 Owner comments and assistant replies
 
 **Agreed planning decision (2026-12-17):** the Owner can add comments or feedback to a request, and the assistant who created that request can reply within the same request thread.
@@ -351,6 +363,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Before an approved deletion is applied, preserve a recoverable snapshot. The Owner can restore mistakenly deleted content, and every restoration is recorded in the operation/audit history.
 - The Owner can preview proposed changes in the target A1/A2/B1 student-app presentation before approval and publishing; preview is read-only and must not alter live content.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
+- The full audit trail is Owner-only, append-only, and cannot be edited or deleted even by the Owner through the Admin Center. The Owner can search/filter and export it; events identify the actor/role, action, affected project/content, timestamp, outcome, relevant reason/change/error details, and related request ID where applicable.
 
 ### Proposed details still requiring explicit confirmation
 
@@ -358,6 +371,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm exact content categories and request payload structure.
 - Define the detailed UI and technical process for preparing, recording, and approving a reconciled proposal after the Owner reviews a stale-content conflict.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
+- Define the storage-level tamper-resistance/immutability mechanism, retention policy, export format, and detailed search/filter behavior for the Owner-only audit trail.
 - Define the retention period for pre-deletion snapshots and verify the technical restore procedure against the repositories.
 
 ## 15. Scope guardrails
@@ -409,3 +423,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed the lifecycle transitions: Draft → Pending Review → Approved/Rejected; Approved → Published/Failed; Failed can be retried on the same request; a successful retry moves Failed → Published; Published → Rolled Back only after verified successful restoration. Rejected requests remain Rejected and require a new revision.
 - **2026-12-17:** Agreed rollback-failure status handling: if an Owner-initiated rollback after a successful publish fails or is incomplete, retain Published and record/alert the failed rollback separately. If automatic rollback after a partial publish fails or is incomplete, retain Failed. In both cases, alert the Owner, require intervention, and never claim successful restoration.
 - **2026-12-17:** Agreed Owner-controlled stale-content conflict resolution: show the base, current, and proposed versions; let the Owner choose current content, assistant proposal, or a custom third version per conflict; preserve both originals and record the reconciliation. The reconciled result requires explicit Owner approval and a separate publish action, with a fresh stale-version check.
+- **2026-12-17:** Agreed the full audit trail is Owner-only, append-only, and cannot be edited or deleted even by the Owner through the Admin Center. The Owner can search/filter and export it; events should capture actor/role, action, affected project/content, timestamp, outcome, relevant reason/change/error details, and related request ID where applicable. Storage-level immutability, retention, export format, and detailed search behavior remain open for technical design.

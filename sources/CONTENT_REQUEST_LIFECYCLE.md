@@ -251,7 +251,7 @@ Comment editing/deletion is governed by this agreed rule: each participant may e
 - A failed publish must remain visibly failed/pending remediation; it must not produce a false success message.
 - Deletion requests require a reason and Owner approval.
 - The actual deletion must be a controlled Owner-authorized server operation.
-- Where practical, preserve the deleted content or a recoverable snapshot in the audit/history design before applying deletion. Exact retention and restore behavior still need a decision.
+- Before applying an approved deletion, preserve a recoverable snapshot of the content. The Owner can restore deleted content if the deletion was mistaken. Each restoration must be recorded in the operation/audit history, including the actor, timestamp, affected content, and related deletion request where applicable. The exact retention period and technical restore procedure remain to be defined.
 - Multi-file changes require special care: partial success must be detected and reported accurately; the system must not claim that the entire request was published if only some files changed.
 
 
@@ -329,6 +329,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Edited comments display a visible **Edited** indicator; authorized viewers can inspect the preserved edit history, including previous text, editor identity, and edit timestamp.
 - Stale Content Protection blocks publishing when an Edit/Delete request is based on an outdated content version. The Owner must review the original, current, and proposed versions and explicitly resolve the conflict before publishing can proceed; newer content must never be silently overwritten.
+- Before an approved deletion is applied, preserve a recoverable snapshot. The Owner can restore mistakenly deleted content, and every restoration is recorded in the operation/audit history.
 - The Owner can preview proposed changes in the target A1/A2/B1 student-app presentation before approval and publishing; preview is read-only and must not alter live content.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
 
@@ -339,7 +340,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm exact content categories and request payload structure.
 - Define the detailed UI and technical process for preparing, recording, and approving a reconciled proposal after the Owner reviews a stale-content conflict.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
-- Confirm deletion recovery/retention behavior.
+- Define the retention period for pre-deletion snapshots and verify the technical restore procedure against the repositories.
 
 ## 15. Scope guardrails
 
@@ -386,3 +387,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed that the Owner can preview a proposal in the relevant A1/A2/B1 student-app presentation before approval and publishing. Preview must be read-only, clearly identify the proposed version, and never modify live content.
 - **2026-12-17:** Agreed to provide the Owner with a read-only side-by-side comparison of currently published and proposed content, with additions, edits, and removals clearly identifiable. Exact rendering will be validated against each project's content structure.
 - **2026-12-17:** Agreed to Stale Content Protection: if an Edit/Delete request is based on an outdated version, block publishing and require the Owner to compare the original base, latest published content, and proposal, then explicitly resolve the conflict before publishing. Never silently overwrite newer content.
+- **2026-12-17:** Agreed that approved deletions must preserve a recoverable pre-deletion snapshot. The Owner can restore content deleted by mistake, and each restoration must be recorded in the operation/audit history; the exact snapshot retention period and restore implementation remain open.

@@ -253,6 +253,11 @@ Comment editing/deletion is governed by this agreed rule: each participant may e
 
 **Agreed planning decision (2026-12-17):** when one request changes multiple files and publishing succeeds for some files but fails for others, the system should attempt to roll back the files already changed by that publishing attempt to their pre-attempt state, rather than leave the request partially applied. The rollback must have a recorded reason explaining that it was triggered by a partial publishing failure. The attempt record should identify which files were changed, which rollback actions succeeded or failed, and the relevant error/result metadata. The request must not be marked Published unless the complete intended change is verified. If rollback itself is incomplete or fails, the system must clearly flag the request for Owner intervention and must not claim that the original state was fully restored. The exact technical recovery procedure remains subject to repository and API capability checks before implementation.
 
+
+### 11.3 Owner-initiated rollback after a successful publish
+
+**Agreed planning decision (2026-12-17):** the Owner may manually initiate a rollback after a publish was successfully completed if a problem is discovered later. The Owner must provide a reason before the rollback is started. The system should restore the content to the verified pre-publish snapshot where technically possible and record the rollback as a separate operation, including the Owner identity, reason, timestamp, affected files, and per-file outcomes. The original successful publish record must remain in history; a manual rollback must not erase or rewrite the fact that the publish previously succeeded. If restoration is incomplete or fails, the system must clearly flag the issue for Owner intervention. The exact lifecycle status/display after a manual rollback remains open for design.
+
 ## 12. Security and server-side enforcement
 
 The agreed architecture is that administrative data reads and writes go through the central Server API.
@@ -297,6 +302,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Owner approval and publishing are separate explicit actions: Approved does not change student-facing content; the Owner must separately initiate Publish, and Published is recorded only after verified success.
 - If publishing fails, the Owner may retry on the same approved request; each attempt is tracked separately, and retries must safely handle stale content or partial prior application.
 - If a multi-file publish partially succeeds, the system should roll back the files changed by that attempt to their pre-attempt state and record the rollback reason and per-file outcomes; incomplete rollback requires Owner intervention.
+- The Owner may also initiate a manual rollback after a successful publish, with a mandatory reason. Preserve the original publish record and track the rollback as a separate operation; incomplete restoration requires Owner intervention.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
@@ -304,7 +310,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 ### Proposed details still requiring explicit confirmation
 
 - Confirm the full lifecycle state model and allowed transitions.
-- Specify and verify the technical rollback/recovery procedure, including what happens if rollback itself fails; rollback for partial multi-file publishing failure, with a recorded reason, is agreed.
+- Specify and verify the technical rollback/recovery procedure, including what happens if rollback itself fails; automatic rollback after partial failure and Owner-initiated rollback after a successful publish are agreed, both with recorded reasons. Define the lifecycle status/display after a manual rollback.
 - Confirm exact content categories and request payload structure.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
@@ -349,3 +355,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed that Owner approval and publishing are separate explicit actions. Approval sets the request to Approved without changing student-facing content; the Owner separately initiates publishing, and Published is recorded only after verified success.
 - **2026-12-17:** Agreed that the Owner may retry a failed publish on the same approved request, without creating a new content request. Each attempt is tracked separately; retry must account for stale content and partial application, and Published is recorded only after verified success.
 - **2026-12-17:** Agreed that a partial multi-file publishing failure should trigger rollback of files already changed by that attempt, with a recorded reason. Per-file rollback outcomes must be tracked; if rollback is incomplete, the system must flag the issue for Owner intervention.
+- **2026-12-17:** Agreed that the Owner may manually roll back a previously successful publish when a problem is discovered later. A reason is mandatory; the rollback is recorded separately and does not erase the original successful publish record.

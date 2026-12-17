@@ -349,7 +349,7 @@ Each work package requires review of its exact files/services and explicit Owner
 The following must be answered before 1C:
 1. The Owner selected a new, separate Firebase project for central admin identity and review records. The exact project creation/configuration and Spark/quota feasibility checks remain pending and require separate approval before any service changes.
 2. The Owner selected a GitHub App as the intended server-side credential model, with access restricted to A1/A2/B1 and the preliminary permissions recorded in Section 16. Before implementation, verify whether the existing installation can be safely narrowed; do not change its current broad access without separate approval. A fine-grained PAT is not the chosen default.
-3. Which people will be Assistants, and what project scopes should each receive? Do not add anyone until the Owner supplies and approves the list.
+3. The Owner designated “Shouky” as the intended Assistant with A1, A2, and B1 project scope and permission to propose additions, edits, and removals. The exact GitHub/email identity must be supplied and verified before any account is created or access is granted. All proposals remain pending Owner review; Shouky cannot approve, publish, or execute deletion.
 4. Should the first release support lessons, exams, and shortcuts only, with dictionary editing deferred until its local-data reconciliation is designed?
 5. Which branch should receive approved content during the initial controlled test? Do not assume `main` or production.
 6. Should Owner publication create an atomic commit directly on an approved working branch, or open a pull request for an additional review step?
@@ -364,6 +364,9 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - Use Google Sign-In through Firebase Authentication.
 - Remain on Firebase Spark with no billing activation, paid upgrade, or paid trial.
 - Use a new, separate Firebase project dedicated to the central admin application; do not reuse the A1/A2/B1 student-app Firebase projects.
+- Proposed Firebase display name: `Deutsch Admin Center`.
+- Proposed Firebase project ID: `deutsch-admin-center`; availability must be checked before creation.
+- Planned Firebase components: Authentication with Google provider, Cloud Firestore in Native mode for admin users/review requests/audit/configuration records, and a registered Web App for the Vercel frontend. Firebase Hosting, Storage, Cloud Functions, and Analytics are not currently required by this design.
 - Before creating/configuring the new project, verify Spark eligibility, quotas, Authentication setup, Firestore requirements, and data isolation. Project creation and configuration are not yet authorized.
 - No student authentication behavior may be changed as a side effect.
 
@@ -380,6 +383,12 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - The audit history is append-only from the application perspective.
 - Full audit-history access is Owner-only; Assistants cannot edit or delete it.
 
+### Initial Assistant designation
+- The Owner currently intends to designate “Shouky” as an Assistant across A1, A2, and B1.
+- Shouky may submit proposed additions, edits, and removals, each with a mandatory reason.
+- These are proposals only and remain pending until Owner approval. Shouky cannot approve requests, publish content, or execute deletion.
+- Shouky's exact account identity (GitHub username or verified email, as appropriate to the eventual sign-in design) has not yet been provided. Do not create an account or grant access until the Owner supplies and confirms the exact identity.
+
 ### Simple dashboard and charts
 - Add a simple Owner-facing dashboard for A1, A2, and B1, with combined totals and a per-project filter.
 - Reuse the existing Abacus visit counter where technically possible; verify that it exposes readable totals and historical data before depending on it.
@@ -395,7 +404,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 
 - [x] Owner selected a new, separate Firebase project for central admin identity/storage; exact project creation/configuration and Spark feasibility verification remain pending.
 - [x] Owner selected GitHub App as the intended credential model and approved the preliminary least-privilege design; actual installation narrowing and permission changes remain unapproved and pending.
-- [ ] Owner confirms Assistant accounts and project scopes.
+- [x] Owner designated Shouky as the intended Assistant for A1/A2/B1 with proposal-only add/edit/removal permissions; exact account identity and actual account provisioning remain pending.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.
 - [ ] Owner approves the target working branch and publishing model.
 - [ ] Owner approves the exact 1C scope and files/services to be changed.

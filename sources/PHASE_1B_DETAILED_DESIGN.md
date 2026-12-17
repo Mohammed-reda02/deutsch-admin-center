@@ -364,10 +364,16 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - Use Google Sign-In through Firebase Authentication.
 - Remain on Firebase Spark with no billing activation, paid upgrade, or paid trial.
 - Use a new, separate Firebase project dedicated to the central admin application; do not reuse the A1/A2/B1 student-app Firebase projects.
-- Proposed Firebase display name: `Deutsch Admin Center`.
-- Proposed Firebase project ID: `deutsch-admin-center`; availability must be checked before creation.
-- Planned Firebase components: Authentication with Google provider, Cloud Firestore in Native mode for admin users/review requests/audit/configuration records, and a registered Web App for the Vercel frontend. Firebase Hosting, Storage, Cloud Functions, and Analytics are not currently required by this design.
-- Before creating/configuring the new project, verify Spark eligibility, quotas, Authentication setup, Firestore requirements, and data isolation. Project creation and configuration are not yet authorized.
+- Created Firebase display name: `Deutsch Center Admin`.
+- Created Firebase project ID: `deutsch-center-admin`.
+- Firebase project number: `1031901804704`.
+- Firebase plan verified by Owner in Console: Spark / No-cost.
+- Cloud Firestore created in Standard edition, `(default)` database, location `eur3` (Frankfurt), initially in Production mode with deny-all rules.
+- Google Authentication provider is enabled; the Owner confirmed the same Google account will be used as the initial Owner identity. The account's UID must be securely established during implementation; no account role is inferred merely from successful sign-in.
+- Registered Web App nickname: `Deutsch Center Admin Web`; App ID: `1:1031901804704:web:e73b03749eb8a4811ef1c5`.
+- Authorized domains currently shown in Firebase: `localhost`, `deutsch-center-admin.firebaseapp.com`, and `deutsch-center-admin.web.app`. Add the final Vercel domain only after it exists and is approved.
+- Firebase Hosting, Storage, Cloud Functions, and Analytics are not currently required by this design.
+- Firebase project creation and the initial Web App/Auth/Firestore setup have been completed by the Owner. Future rule changes, service activation, billing changes, and code integration remain separate approval-gated actions.
 - No student authentication behavior may be changed as a side effect.
 
 ### Assistant workflow and permissions
@@ -386,6 +392,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 ### Initial Assistant designation
 - The Owner currently intends to designate “Shouky” as an Assistant across A1, A2, and B1.
 - Shouky may submit proposed additions, edits, and removals, each with a mandatory reason.
+- Shouky may view the shared queue of requests submitted by Assistants across the permitted projects, not only his own requests. This does not grant approval, publishing, deletion, user-management, system-settings, or full audit-history access.
 - These are proposals only and remain pending until Owner approval. Shouky cannot approve requests, publish content, or execute deletion.
 - Shouky's exact account identity (GitHub username or verified email, as appropriate to the eventual sign-in design) has not yet been provided. Do not create an account or grant access until the Owner supplies and confirms the exact identity.
 
@@ -402,7 +409,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 
 ## 16. Approval checklist
 
-- [x] Owner selected a new, separate Firebase project for central admin identity/storage; exact project creation/configuration and Spark feasibility verification remain pending.
+- [x] Owner created the separate Firebase project and completed initial Web App, Google Authentication, and Firestore setup on Spark; future security-rule changes and application integration remain pending.
 - [x] Owner selected GitHub App as the intended credential model and approved the preliminary least-privilege design; actual installation narrowing and permission changes remain unapproved and pending.
 - [x] Owner designated Shouky as the intended Assistant for A1/A2/B1 with proposal-only add/edit/removal permissions; exact account identity and actual account provisioning remain pending.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.
@@ -410,7 +417,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - [ ] Owner approves the exact 1C scope and files/services to be changed.
 - [ ] Free-tier feasibility is rechecked with billing still disabled.
 
-**Current status:** Phase 1B design document only. No application code, Firebase project/rules, Vercel project/settings, GitHub permissions/tokens, student content, student-app branch, or deployment has been changed.
+**Current status:** Phase 1B design document plus Owner-completed initial Firebase setup. No application code, Firestore rules, Vercel project/settings, GitHub permissions/tokens, student content, student-app branch, or deployment has been changed.
 
 ## 16. GitHub App permission design — preliminary decision
 
@@ -423,3 +430,27 @@ The Owner approved this permission set as the preliminary design only:
 - No access to Administration, Actions, or Issues.
 - Enforce a server-side repository allowlist and file/branch allowlist. Never expose GitHub credentials to browser code.
 - This approval records a design decision only. It does not authorize changing the existing GitHub App installation, repository selection, permissions, credentials, or any repository content. Those actions require separate explicit approval after reviewing the actual configuration and least-privilege risks.
+
+
+## 17. Additional Owner-confirmed decisions and Firebase setup status (2026-12-17)
+
+### Shared Assistant request queue
+- Shouky may view all Assistant-submitted requests across the projects to which he is assigned, rather than only requests he personally submitted.
+- This is visibility into the shared pending-request queue only. It does not grant authority to approve/reject, publish, execute removals, manage users/settings, or view the full Owner-only audit history.
+- Shouky's exact account identity is still unverified; do not provision access until the Owner supplies and confirms it.
+
+### Firebase project created and initial setup completed by Owner
+- Display name: `Deutsch Center Admin`.
+- Project ID: `deutsch-center-admin`.
+- Project number: `1031901804704`.
+- Billing plan shown by Owner: `Spark` / `No-cost`.
+- Web app nickname: `Deutsch Center Admin Web`.
+- Web App ID: `1:1031901804704:web:e73b03749eb8a4811ef1c5`.
+- Google Authentication is enabled; the Owner confirmed the same Google account is intended to be the initial Owner account.
+- Firestore: Standard edition, default database, `eur3` (Frankfurt), Production mode.
+- Current Firestore rules are deny-all:
+  `allow read, write: if false;`
+  Keep them unchanged until a separate security-rules review and explicit approval.
+- Authorized domains shown: `localhost`, `deutsch-center-admin.firebaseapp.com`, `deutsch-center-admin.web.app`. The final Vercel domain is not yet known and must be added only after deployment URL selection.
+- Firebase App Check has not been registered or enforced. reCAPTCHA Enterprise key creation is deferred until the final Vercel domain is known and the free-tier / no-billing conditions are rechecked. Do not enable billing or enforcement.
+- No Firebase application code has been added to the repository and no Firebase rules have been changed.

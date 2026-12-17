@@ -203,15 +203,15 @@ The old request stays Rejected. Creating a revision does not reopen it or change
 - The Owner approves and publishes Assistant A's request, producing version 2.
 - Assistant B's proposal is now based on stale content.
 
-Proposed safeguard:
+**Agreed planning decision (2026-12-17): Stale Content Protection is required.**
 
 - Each Edit/Delete request records the source version or a reliable snapshot/fingerprint of the content it was based on.
 - Before applying an approved change, the server compares the request's base version with the current content version.
-- If the content has changed since the request was created, the system blocks automatic application.
-- The Owner is shown that the request is stale and is given enough context to compare the old base, the new current content, and the proposal.
-- The Owner must decide how to proceed. The system must not silently overwrite newer content.
+- If the content has changed since the request was created, publishing is blocked; the system must not apply the stale proposal automatically.
+- The Owner is clearly notified that the request is stale and can compare the original base version, the latest published content, and the proposed version, including the differences between them.
+- Publishing must remain blocked until the Owner has reviewed the conflict and explicitly decided how to proceed with a reconciled proposal. The system must never silently overwrite newer content.
 
-The exact resolution options (revise request, rebase, or explicitly approve a reconciled version) remain open for design.
+The exact UI and technical method for producing and recording the reconciled proposal remain to be designed and verified against the repositories.
 
 ## 10. Audit trail
 
@@ -328,6 +328,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Edited comments display a visible **Edited** indicator; authorized viewers can inspect the preserved edit history, including previous text, editor identity, and edit timestamp.
+- Stale Content Protection blocks publishing when an Edit/Delete request is based on an outdated content version. The Owner must review the original, current, and proposed versions and explicitly resolve the conflict before publishing can proceed; newer content must never be silently overwritten.
 - The Owner can preview proposed changes in the target A1/A2/B1 student-app presentation before approval and publishing; preview is read-only and must not alter live content.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
 
@@ -336,7 +337,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm the full lifecycle state model and allowed transitions.
 - Specify and verify the technical rollback/recovery procedure, including what happens if rollback itself fails; automatic rollback after partial failure and Owner-initiated rollback after a successful publish are agreed, both with recorded reasons. Define the lifecycle status/display after a manual rollback.
 - Confirm exact content categories and request payload structure.
-- Confirm the stale-conflict resolution flow.
+- Define the detailed UI and technical process for preparing, recording, and approving a reconciled proposal after the Owner reviews a stale-content conflict.
 - Define the technical event schema and retention policy for the Owner-visible publish/rollback attempt timeline and broader audit events.
 - Confirm deletion recovery/retention behavior.
 
@@ -384,3 +385,4 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed to maintain a separate chronological timeline of all publish, retry, and rollback attempts, with full visibility for the Owner and per-attempt outcomes; previous attempt records must be preserved.
 - **2026-12-17:** Agreed that the Owner can preview a proposal in the relevant A1/A2/B1 student-app presentation before approval and publishing. Preview must be read-only, clearly identify the proposed version, and never modify live content.
 - **2026-12-17:** Agreed to provide the Owner with a read-only side-by-side comparison of currently published and proposed content, with additions, edits, and removals clearly identifiable. Exact rendering will be validated against each project's content structure.
+- **2026-12-17:** Agreed to Stale Content Protection: if an Edit/Delete request is based on an outdated version, block publishing and require the Owner to compare the original base, latest published content, and proposal, then explicitly resolve the conflict before publishing. Never silently overwrite newer content.

@@ -73,7 +73,8 @@ Rules:
 The Owner approved Google Sign-In using Firebase Authentication, subject to all of the following:
 
 - Remain on Firebase Spark; no billing activation, paid upgrade, or paid trial.
-- Verify which Firebase project can safely host central admin identity and review records.
+- Create a new, separate Firebase project for central admin identity and review records; do not reuse an A1/A2/B1 student-app Firebase project.
+- Before creating or configuring it, verify that the required Authentication and Firestore design fits Firebase Spark, with billing remaining disabled.
 - Keep central admin identity and records isolated from student progress and exam data.
 - If the selected Firebase setup cannot support the design safely on Spark, stop and present a free alternative rather than enabling billing.
 
@@ -346,7 +347,7 @@ Each work package requires review of its exact files/services and explicit Owner
 ## 14. Open decisions before implementation
 
 The following must be answered before 1C:
-1. Which Firebase project, if any, will hold central admin identity and review records? Verify provider setup, Spark plan, quota, and isolation first.
+1. The Owner selected a new, separate Firebase project for central admin identity and review records. The exact project creation/configuration and Spark/quota feasibility checks remain pending and require separate approval before any service changes.
 2. Will the server use a restricted GitHub App installation or a server-side fine-grained PAT? Confirm least-privilege feasibility without exposing secrets.
 3. Which people will be Assistants, and what project scopes should each receive? Do not add anyone until the Owner supplies and approves the list.
 4. Should the first release support lessons, exams, and shortcuts only, with dictionary editing deferred until its local-data reconciliation is designed?
@@ -362,7 +363,9 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 ### Authentication
 - Use Google Sign-In through Firebase Authentication.
 - Remain on Firebase Spark with no billing activation, paid upgrade, or paid trial.
-- Verify the exact Firebase project and configuration before implementation; no student authentication behavior may be changed as a side effect.
+- Use a new, separate Firebase project dedicated to the central admin application; do not reuse the A1/A2/B1 student-app Firebase projects.
+- Before creating/configuring the new project, verify Spark eligibility, quotas, Authentication setup, Firestore requirements, and data isolation. Project creation and configuration are not yet authorized.
+- No student authentication behavior may be changed as a side effect.
 
 ### Assistant workflow and permissions
 - Assistants can propose additions, edits, and content removals.
@@ -390,7 +393,7 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 
 ## 16. Approval checklist
 
-- [ ] Owner approves the exact Firebase identity/storage project after verification.
+- [x] Owner selected a new, separate Firebase project for central admin identity/storage; exact project creation/configuration and Spark feasibility verification remain pending.
 - [ ] Owner approves the GitHub credential model and least-privilege scope.
 - [ ] Owner confirms Assistant accounts and project scopes.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.

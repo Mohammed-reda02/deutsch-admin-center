@@ -231,7 +231,7 @@ The final event schema, retention policy, and whether audit events are append-on
 - An assistant may reply, but cannot use the discussion thread to approve, reject, publish, or otherwise change the request's lifecycle status.
 - The thread is for clarification and feedback, not a way to bypass the formal review process.
 
-Comment editing/deletion is governed by this agreed rule: each participant may edit or delete only their own comments; the Owner may delete any comment. Every comment edit must preserve the previous text in the comment's edit history, with the editor identity and edit timestamp. The current displayed comment shows the latest text; prior versions remain available in the history to the Owner and assistants who are allowed to view that request. Comment deletion remains subject to the author/Owner permissions above; deletion-history and retention details should preserve accountability and remain visible to the Owner. Discussion messages are visible to all assistants who can access the corresponding request through the shared queue, as well as the Owner and request creator.
+Comment editing/deletion is governed by this agreed rule: each participant may edit or delete only their own comments; the Owner may delete any comment. Every comment edit must preserve the previous text in the comment's edit history, with the editor identity and edit timestamp. The current displayed comment shows the latest text; prior versions remain available in the history to the Owner and assistants who are allowed to view that request. Comment deletion is permanent: when an authorized person deletes a comment, its text and edit history are removed completely and are not retained in the conversation or a recoverable comment archive. The deletion action itself may be recorded as a metadata-only audit event (actor, timestamp, request ID), without preserving the deleted text. Discussion messages are visible to all assistants who can access the corresponding request through the shared queue, as well as the Owner and request creator.
 
 ## 11. Publishing and deletion safety
 
@@ -296,7 +296,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
 - Confirm deletion recovery/retention behavior.
-- Confirm deletion-history/retention behavior and whether edited comments display an edited marker in the UI.
+- Confirm whether edited comments display an edited marker in the UI.
 
 ## 15. Scope guardrails
 
@@ -331,4 +331,5 @@ When a new detail is discussed:
 - **2026-12-17:** Agreed assistant visibility: Shared Queue shows all assistants' Pending Review requests within allowed project scope; My Requests shows all statuses of the current assistant's own requests. Assistants do not see other assistants' non-pending request histories.
 - **2026-12-17:** Agreed Owner-comment workflow: the Owner can comment on a request and its creator can reply in the same thread. Discussion does not modify the submitted proposal or change its lifecycle status; author and timestamp are recorded.
 - **2026-12-17:** Approved comment editing/deletion in principle; each participant may edit or delete only their own comments, while the Owner may delete any comment. Also agreed that discussion messages are visible to all assistants who can access the corresponding request through the shared queue, not only the Owner and request creator.
-- **2026-12-17:** Agreed that editing a comment preserves its previous text in an edit history, together with editor identity and timestamp. The latest text remains the current display; prior versions remain reviewable by the Owner and assistants authorized to view the request. Deletion-history/retention details and an edited UI marker remain open.
+- **2026-12-17:** Agreed that editing a comment preserves its previous text in an edit history, together with editor identity and timestamp. The latest text remains the current display; prior versions remain reviewable by the Owner and assistants authorized to view the request.
+- **2026-12-17:** Agreed that deleting a comment removes its text and edit history permanently; no recoverable copy is kept. A metadata-only audit event may record who deleted it, when, and which request it belonged to, without retaining the deleted text.

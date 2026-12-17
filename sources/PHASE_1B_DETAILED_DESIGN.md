@@ -22,13 +22,14 @@ The approved activity at this step is design and planning only. No code, secrets
 - No billing activation, plan upgrades, paid trials, paid add-ons, or payment details.
 - If a required feature cannot safely fit within free limits, stop and propose a no-cost alternative or defer it.
 - One Owner has full authority.
-- Assistants can prepare and submit drafts, but cannot approve, publish, archive, restore, permanently delete, manage users, or change system settings.
-- Every Assistant change requires explicit Owner approval before it reaches a student-facing branch.
+- Assistants can prepare and submit drafts, proposed edits, and proposed content removals, but cannot approve or publish them.
+- Every Assistant operation requires an explanation/reason and explicit Owner approval before it reaches a student-facing branch or causes a deletion.
 - A1, A2, and B1 remain separate projects with their own data, schemas, themes, and special behavior.
 - Student progress, exam attempts, unfinished exams, and visitor/local progress are outside the admin content workflow.
 - The central dashboard must remain optional; existing student apps must continue working if it is unavailable.
 - Do not change `main`, student-app code, Firebase rules, Vercel settings, production branches, or production deployments without separate explicit approval.
 - Existing backup branches `pre-admin-center-backup-2026-12-17` must be preserved.
+- Owner-approved product decisions recorded in Section 15 clarify and supersede any earlier provisional permission wording in this document.
 
 ## 3. Recommended high-level architecture
 
@@ -46,7 +47,7 @@ The central dashboard is not a fourth student app and must not require student a
 
 ### 3.2 Authentication and authorization
 
-Authentication proves who the user is; authorization determines what that user may do.
+Authentication proves who the user is; authorization determines what the user may do.
 
 Recommended request sequence:
 
@@ -67,15 +68,14 @@ Rules:
 - Assistant access must be granted only by the Owner.
 - No public self-registration into the admin role.
 
-### 3.3 Identity provider decision — still open
+### 3.3 Identity provider decision — approved direction, implementation checks remain open
 
-The existing student apps use Firebase Authentication, but the exact deployed provider configuration and account boundaries have not yet been verified.
+The Owner approved Google Sign-In using Firebase Authentication, subject to all of the following:
 
-Before implementation, choose one of these options after checking free-tier compatibility:
-
-- Reuse a verified existing Firebase Authentication project, if it is appropriate for the central admin identity and can be secured without affecting student sign-in.
-- Use a dedicated Firebase project on Spark for admin identity and review records, only if the Owner explicitly approves creating/configuring it and its free-tier behavior is confirmed.
-- If neither is safe or feasible on Spark, stop and present a no-cost alternative. Do not enable billing.
+- Remain on Firebase Spark; no billing activation, paid upgrade, or paid trial.
+- Verify which Firebase project can safely host central admin identity and review records.
+- Keep central admin identity and records isolated from student progress and exam data.
+- If the selected Firebase setup cannot support the design safely on Spark, stop and present a free alternative rather than enabling billing.
 
 Do not silently reuse student progress collections or change any student app authentication behavior.
 
@@ -85,13 +85,15 @@ Do not silently reuse student progress collections or change any student app aut
 |---|---:|---:|
 | Sign in / sign out | Yes | Yes |
 | View permitted project content | Yes | Yes |
-| Create a draft | Yes | Yes |
-| Edit own or permitted draft | Yes | Yes |
-| Submit a draft for review | Yes | Yes |
+| Create a proposed content addition | Yes | Yes |
+| Submit an addition with mandatory reason | Yes | Yes |
+| Propose an edit to existing content with mandatory reason | Yes | Yes |
+| Submit a proposed content removal with mandatory reason | Yes | Yes |
 | View own submission status | Yes | Yes |
-| Review all pending requests | Yes | No |
+| Review pending requests and before/after differences | Yes | No |
 | Approve / reject a request | Yes | No |
-| Publish to an approved student-content branch | Yes | No |
+| Publish an approved change | Yes | No |
+| Execute an approved content removal | Yes | No |
 | Archive / restore content | Yes | No |
 | Permanently delete content | Yes | No |
 | Manage Assistant accounts and project scopes | Yes | No |
@@ -99,7 +101,9 @@ Do not silently reuse student progress collections or change any student app aut
 | View full audit history | Yes | No |
 | Rotate or replace repository credentials | Yes | No |
 
-Owner actions should still require explicit confirmation for destructive or publishing operations. Assistant restrictions must be enforced by backend authorization, not just the interface.
+Every proposed addition, edit, or removal must include a non-empty explanation written by the submitter. The reason is shown to the Owner with the request and recorded in the audit history.
+
+Assistant removal means a proposed removal request only. It must not delete or hide live student-facing content before Owner approval. Owner approval must be explicit, and destructive actions should show the exact affected content before confirmation.
 
 Project scope is a separate restriction from role. An Assistant may be allowed to work on A1 only, A2 only, B1 only, or a defined combination. The API must verify both role and project scope.
 
@@ -122,6 +126,7 @@ This is a conceptual model, not an approved Firestore schema.
 - Content type and target content ID
 - Operation: create / update / proposed removal
 - Proposed payload or staged file set
+- Mandatory reason for the change
 - Base commit SHA and source version
 - Submitter UID and timestamp
 - Status: draft / pending / approved / rejected / published / failed / cancelled
@@ -133,10 +138,13 @@ This is a conceptual model, not an approved Firestore schema.
 - Actor UID and role
 - Project and action
 - Request ID and affected paths
+- Mandatory submitter reason where applicable
 - Before/after references
 - Base and resulting commit SHAs
 - Outcome and timestamp
 - Safe error category (never credentials or raw secrets)
+
+Audit history is append-only from the application perspective. Assistants cannot edit or delete audit events. Only the Owner can view the full audit history.
 
 ### Archive/version reference
 - Project, content type, and target ID
@@ -192,11 +200,11 @@ The currently connected GitHub App appears to have broad repository access, incl
 ### 7.2 Draft and approval flow
 
 1. Editor loads content through a read-only server endpoint.
-2. Client submits a proposed change with project ID, target ID, and base version.
+2. Client submits a proposed change with project ID, target ID, mandatory reason, and base version.
 3. Server authenticates and authorizes the actor.
 4. Server validates project mapping, schema, IDs, payload size, and allowed paths.
 5. Server stores the immutable proposal as a pending review request. No student-facing branch is changed.
-6. Owner reviews submitter, project, content type, timestamp, and a readable before/after diff.
+6. Owner reviews submitter, project, content type, timestamp, reason, and a readable before/after diff.
 7. Owner approves or rejects explicitly.
 8. Before publishing, server re-reads the target branch and compares its current base commit/version with the request's base.
 9. If stale, publication is blocked and the Owner must review/reconcile the conflict.
@@ -208,8 +216,8 @@ A multi-file update must not be published as a sequence of independent Contents 
 
 ### 7.3 Delete, archive, and restore
 
-- Assistant cannot delete, archive, restore, or permanently delete.
-- Assistant may submit a proposed removal for Owner review if the product later supports this explicitly.
+- Assistant may submit a proposed removal with a mandatory reason; this is a review request only and does not change live content.
+- Only the Owner may approve and execute a content removal.
 - Owner archive should preserve a recoverable version and audit event.
 - Restore must identify the exact archived version to restore.
 - Permanent deletion must require a separate confirmation that names the exact affected item(s).
@@ -226,6 +234,7 @@ The central admin must not use Abacus as its identity provider or Owner/Assistan
 
 Proposed separation:
 - Keep visit counting independent from admin identity.
+- Reuse the existing per-project Abacus visit counters for the dashboard only if their read/access method is verified and suitable; do not assume the public counter endpoint exposes reliable historical totals or time-series data.
 - Do not send the legacy shared key from the central dashboard.
 - Do not assume the Abacus service is a trusted role store.
 - Preserve the current student-app behavior during the central dashboard's initial development.
@@ -273,7 +282,7 @@ Before any production use, test at minimum:
 | Assistant requests a project outside assigned scope | Denied |
 | Assistant submits a valid edit | Pending request created; live branch unchanged |
 | Assistant attempts direct publish | Denied; no GitHub write |
-| Assistant attempts archive/restore/permanent delete | Denied |
+| Assistant attempts to execute removal/archive/restore/permanent delete | Denied |
 | Owner rejects request | No student-facing change |
 | Owner approves a valid current request | One approved commit; audit event recorded |
 | Request base commit is stale | Publish blocked; conflict review required |
@@ -284,19 +293,57 @@ Before any production use, test at minimum:
 | Abacus unavailable | Central admin authentication remains unaffected |
 | Student progress data present | No admin operation changes it |
 
-## 12. Implementation sequence proposed for later approval
+## 12. Simple dashboard requirements
+
+The Owner requested a small operational dashboard, not a full analytics or business-intelligence system. It should cover A1, A2, and B1 together, with a simple project filter to view each project separately.
+
+Initial counters:
+- Visits, reusing the existing per-project Abacus visit counters if their read access and available data are verified.
+- Registered users.
+- Unregistered visitors/guests, counted approximately using a privacy-conscious anonymous device/browser identifier where feasible. This is not a count of verified unique people; clearing browser data or changing devices can cause recounting.
+- Total estimated users, clearly labelled so registered accounts and anonymous visitor estimates are not mistaken for exact unique people.
+- Print requests, with browser print and Save as PDF treated as one metric. Count the request/action, not proof that a physical page was printed.
+- Lesson opens / most-opened lessons.
+- Exams started, completed/submitted, and unfinished where existing app events/data can reliably distinguish them. Do not expose student grades or personal details in the dashboard.
+
+Simple charts:
+- Visits over time, only if the existing counter or a free-tier-safe event source provides historical data.
+- Registered users versus anonymous visitors.
+- Exams started versus completed.
+- Print requests over time.
+
+Controls:
+- Project filter: all projects / A1 / A2 / B1.
+- Time range: last 7 days / last 30 days / all available history, where the source supports it.
+- Keep the UI simple: summary numbers and a few readable charts; no advanced segmentation or student-level analytics.
+
+Extensibility:
+- Design the dashboard so a future app feature can add a counter and, if useful, a chart without redesigning the whole page.
+- Do not invent future metrics or add tracking for features that do not exist yet.
+
+Free-tier and privacy rules:
+- Reuse existing visit counting rather than creating a duplicate visit counter.
+- Before relying on Abacus, verify whether it supports reading the required totals and historical breakdown; a write-only/increment endpoint is not enough for charts.
+- Use existing student-app data only after verifying what is actually recorded and without changing student progress or exam records.
+- For new event counters, choose the smallest free-tier-safe method and avoid a Firestore write for every incidental click if it would create unnecessary quota usage.
+- No BigQuery, paid analytics, paid functions, billing activation, or plan upgrades.
+- Recheck current provider quotas before implementation. If a metric or chart cannot be delivered reliably within free limits, omit or defer it rather than incur a charge.
+- Dashboard data is operational aggregate information; do not display individual student identities, grades, or private progress.
+
+## 13. Implementation sequence proposed for later approval
 
 These are future work packages, not authorization to execute them.
 
-- **1C — Identity and authorization foundation:** choose the approved identity project/provider, define server-side role lookup, secure Owner bootstrap, and implement deny-by-default API guards.
+- **1C — Identity and authorization foundation:** configure the approved Google Sign-In/Firebase direction, choose the identity project after verification, define server-side role lookup, secure Owner bootstrap, and implement deny-by-default API guards.
 - **1D — Read-only project adapters:** fixed A1/A2/B1 mapping, content readers, schema inspection, and safe preview/diff.
-- **1E — Draft and review workflow:** immutable review requests, Assistant submission, Owner approval/rejection, and audit records.
+- **1E — Draft and review workflow:** immutable review requests, mandatory reasons, Assistant submission of additions/edits/removal proposals, Owner approval/rejection, and audit records.
 - **1F — Controlled publishing and recovery:** atomic commit or reviewed PR, conflict detection, archive/restore, rollback evidence, and operational tests.
+- **Later separate dashboard work package:** read existing counters/data, verify free-tier feasibility, then implement the simple metrics and charts without touching student progress or changing student-app behavior unless separately approved.
 - **Later separate release gate:** Preview validation, production branch selection, and deployment approval.
 
 Each work package requires review of its exact files/services and explicit Owner approval before changes begin.
 
-## 13. Open decisions before implementation
+## 14. Open decisions before implementation
 
 The following must be answered before 1C:
 1. Which Firebase project, if any, will hold central admin identity and review records? Verify provider setup, Spark plan, quota, and isolation first.
@@ -308,9 +355,42 @@ The following must be answered before 1C:
 
 No secrets are requested in this document. The Owner must not send tokens, passwords, recovery codes, or payment details in chat.
 
-## 14. Approval checklist
+## 15. Owner-confirmed decisions recorded during review
 
-- [ ] Owner approves the identity/storage option.
+The following decisions were explicitly confirmed by the Owner during the Phase 1B review. They refine the proposed design above; they do not authorize implementation.
+
+### Authentication
+- Use Google Sign-In through Firebase Authentication.
+- Remain on Firebase Spark with no billing activation, paid upgrade, or paid trial.
+- Verify the exact Firebase project and configuration before implementation; no student authentication behavior may be changed as a side effect.
+
+### Assistant workflow and permissions
+- Assistants can propose additions, edits, and content removals.
+- Every addition, edit, and proposed removal must include a mandatory reason explaining why the change is being made.
+- All Assistant proposals remain pending until the Owner explicitly approves or rejects them.
+- Assistants cannot publish, approve their own requests, execute deletion, manage users, or change system settings.
+- The Owner review screen should show the submitter, operation type, before/after content where applicable, mandatory reason, submission time, and approve/reject controls.
+- Detect stale-base conflicts. Block publication and show the competing versions/differences for Owner resolution; never silently overwrite another change.
+
+### Audit history
+- Keep an audit history of who proposed, approved, rejected, published, or executed an operation, including the reason, affected content, and timestamps.
+- The audit history is append-only from the application perspective.
+- Full audit-history access is Owner-only; Assistants cannot edit or delete it.
+
+### Simple dashboard and charts
+- Add a simple Owner-facing dashboard for A1, A2, and B1, with combined totals and a per-project filter.
+- Reuse the existing Abacus visit counter where technically possible; verify that it exposes readable totals and historical data before depending on it.
+- Show registered users and anonymous/unregistered visitors separately, with clear caveats that anonymous counts are estimates rather than verified unique people.
+- Count print and Save as PDF requests as one combined metric: **Print requests**.
+- Show lesson opens / most-opened lessons.
+- Show exams started, completed/submitted, and unfinished where the existing data can reliably support those distinctions.
+- Include simple charts for available historical data, with 7-day, 30-day, and all-available-history views where supported.
+- Keep the dashboard extensible so metrics/charts for future features can be added when those features are introduced.
+- Keep the dashboard lightweight and free-tier-only. If a metric or chart requires paid services or exceeds safe free quotas, defer it or omit it; never enable billing.
+
+## 16. Approval checklist
+
+- [ ] Owner approves the exact Firebase identity/storage project after verification.
 - [ ] Owner approves the GitHub credential model and least-privilege scope.
 - [ ] Owner confirms Assistant accounts and project scopes.
 - [ ] Owner approves initial supported content types and dictionary deferral/migration approach.

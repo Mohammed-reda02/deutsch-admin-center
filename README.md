@@ -11,7 +11,8 @@
 - React + TypeScript
 - Vite
 - واجهة RTL باللغة العربية
-- جاهز للتطوير كـ Vercel project، مع إبقاء إعدادات النشر خارج هذه المرحلة
+- Vercel Preview API Functions
+- Firebase Authentication + Firebase Admin SDK + Firestore
 
 ## التشغيل المحلي
 
@@ -20,57 +21,68 @@
 ```bash
 npm install
 npm run dev
-```
-
-لبناء نسخة الإنتاج محليًا:
-
-```bash
 npm run build
-npm run preview
 ```
 
 ## حالة المرحلة الحالية
 
-**Stage C2.1 — التحقق من Firebase ID Token على الخادم.**
+**Stage C2.2 — التحقق من صلاحية Owner على الخادم.**
 
-- Google Sign-In يعمل عبر Firebase Authentication.
-- بعد تسجيل الدخول، الواجهة تستدعي `/api/auth/verify`؛ الخادم يتحقق من توقيع ID Token والـissuer والـaudience ووقت الانتهاء باستخدام Firebase Admin SDK.
-- هذه المرحلة تثبت الهوية فقط؛ لا تتحقق من دور Owner ولا تمنح صلاحيات إدارية.
-- أرقام المحتوى والعناصر المعروضة داخل الواجهة توضيحية وليست أرقامًا مقروءة من المستودعات.
+- Google Sign-In يثبت هوية المستخدم عبر Firebase Authentication.
+- الخادم يتحقق من Firebase ID Token باستخدام Firebase Admin SDK.
+- كل تحقق إداري يقرأ `admins/{uid}` من Firestore على الخادم ويتطلب `role: owner` و`status: active`.
+- تهيئة أول مالك تتم مرة واحدة فقط عبر `POST /api/auth/bootstrap-owner`، بعد مطابقة UID المحدد في إعدادات الخادم والتحقق من رمز التهيئة.
+- سجل `system/adminBootstrap` يمنع إعادة تنفيذ التهيئة حتى لو حُذف سجل المالك لاحقًا.
+- لا توجد صلاحية إدارية اعتمادًا على أول حساب Google يسجل الدخول.
+- الواجهة ما زالت تعرض بيانات تجريبية؛ ربط محتوى A1/A2/B1 وعمليات التحرير والنشر لم يُنفذ بعد.
 - لا يتم تعديل أي مشروع طلابي أو نشر أي محتوى.
 
-التطوير مستمر على فرع `mvp`. لا يتم الدمج إلى `main` أو النشر دون موافقة منفصلة.
+التطوير مستمر على فرع `mvp`. لا يتم الدمج إلى `main` أو النشر Production دون موافقة منفصلة.
 
+## إعدادات Firebase وVercel
 
-## Google Sign-In (Stage C1)
-
-The app uses the Firebase modular Web SDK. Copy `.env.example` to `.env.local` and fill in the public Web App configuration values from Firebase Console for the separate `deutsch-center-admin` project:
+إعدادات Web App العامة فقط هي التي تستخدم متغيرات `VITE_*`:
 
 - `VITE_FIREBASE_API_KEY`
 - `VITE_FIREBASE_AUTH_DOMAIN`
 - `VITE_FIREBASE_PROJECT_ID`
 - `VITE_FIREBASE_APP_ID`
 
-These Firebase Web App values are client configuration, not Admin SDK credentials. Never put service-account JSON, private keys, or server secrets in any `VITE_*` variable.
+متغيرات الخادم المطلوبة في Vercel Preview:
 
-Install the dependency and run locally:
+- `FIREBASE_PROJECT_ID=deutsch-center-admin`
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: محتوى JSON كامل لحساب خدمة Firebase Admin SDK.
+- `OWNER_BOOTSTRAP_UID`: UID لحساب Google المالك المقصود.
+- `OWNER_BOOTSTRAP_SECRET`: سر عشوائي مؤقت يستخدم لتهيئة المالك مرة واحدة.
 
-```bash
-npm install
-npm run dev
-```
+**مهم أمنيًا:**
+- أضف متغيرات الخادم إلى Preview فقط في هذه المرحلة، ولا تضفها إلى Production أو Development.
+- اجعل `FIREBASE_SERVICE_ACCOUNT_JSON` و`OWNER_BOOTSTRAP_SECRET` متغيرين حساسين إذا أتاح Vercel ذلك.
+- لا تضع بيانات حساب الخدمة أو السر في أي متغير يبدأ بـ`VITE_`، ولا في GitHub أو ملفات الواجهة أو سجلات التشغيل.
+- بعد نجاح تهيئة المالك والتحقق من ظهور لوحة الإدارة، احذف `OWNER_BOOTSTRAP_UID` و`OWNER_BOOTSTRAP_SECRET` من إعدادات Preview ثم أعد نشر Preview. يظل سجل Firestore الدائم مانعًا لإعادة التهيئة.
+- لا تحذف `FIREBASE_SERVICE_ACCOUNT_JSON`؛ سيحتاجه الخادم لفحص صلاحية المالك.
+- Firestore Rules لا تتغير في هذه المرحلة. صلاحيات Admin SDK تُقيّد صراحةً داخل API على الخادم.
 
-Google sign-in proves identity only. C2.1 verifies the Firebase ID Token on the server. Owner authorization and Firestore role lookup are not implemented yet; the current dashboard remains demo-only.
+## API
 
-## Server-side ID token verification (C2.1)
+### `GET /api/auth/verify`
 
-- Pins the transitive `jwks-rsa` → `jose` dependency to `jose@4.15.9` via npm `overrides`. This avoids the CommonJS/ESM runtime loading failure observed in Vercel Functions with the newer ESM-only `jose@6` dependency. Keep this override until the upstream dependency chain is compatible with the deployed function bundler/runtime.
+يستقبل Firebase ID Token في ترويسة `Authorization: Bearer <token>`. بعد التحقق من الرمز، يقرأ سجل المالك من Firestore ويعيد إحدى الحالات:
 
-- Vercel Node.js Functions are placed under `api/`.
-- `GET /api/auth/verify` accepts a Firebase ID Token in the `Authorization: Bearer <token>` header.
-- The server verifies the token with Firebase Admin SDK against the configured Firebase project. It returns identity details only and explicitly reports `authorization: not_checked`.
-- Set `FIREBASE_PROJECT_ID=deutsch-center-admin` in Vercel **Preview** environment. The API also falls back to the existing `VITE_FIREBASE_PROJECT_ID` value for the current Preview setup.
-- The project ID is not a secret. No service-account private key or Firestore access is used in C2.1. Do not put private credentials in `VITE_*` variables.
-- Firebase Admin SDK 14.x requires Node.js 22 or newer; the current Firebase Web SDK dependency tree requires Node.js 24.12 or newer. The existing Vercel project runtime is Node.js 26.x, so the repository leaves runtime selection to the Vercel project setting.
-- Vite's `npm run dev` serves only the frontend. Verify the API through the Vercel Preview deployment (or `vercel dev`).
-- A successful token verification is not Owner authorization. Do not enable privileged actions until the separate role-check stage is complete.
+- `owner`: سجل موجود ودوره `owner` وحالته `active`.
+- `bootstrap_required`: لا يوجد مالك أو سجل تهيئة، وUID مطابق لمتغير التهيئة.
+- `denied`: المستخدم مسجل الدخول لكنه لا يملك صلاحية Owner.
+
+### `POST /api/auth/bootstrap-owner`
+
+- يقبل طلبًا من المستخدم الذي يطابق UID المحدد في `OWNER_BOOTSTRAP_UID` فقط.
+- يتطلب `Authorization: Bearer <Firebase ID Token>` و`X-Owner-Bootstrap-Secret`.
+- ينشئ `admins/{uid}` و`system/adminBootstrap` داخل Firestore transaction واحدة.
+- يرفض أي محاولة لاحقة إذا كان سجل المالك أو علامة اكتمال التهيئة موجودًا.
+- لا يرسل UID من المتصفح ولا يخزن السر في localStorage.
+
+## توافق الاعتماديات
+
+يتم تثبيت الاعتمادية الانتقالية `jwks-rsa → jose` على `jose@4.15.9` عبر npm overrides لتجنب مشكلة تحميل CommonJS/ESM التي ظهرت مع `jose@6` في Vercel Functions. أبقِ هذا التثبيت حتى يصبح مسار الاعتماديات متوافقًا مع runtime وbundler المستخدمين.
+
+يستخدم المشروع Firebase Admin SDK 14.x؛ إعداد Vercel الحالي Node.js 26.x. واجهة Vite المحلية وحدها لا تشغل API routes؛ اختبرها عبر Vercel Preview أو `vercel dev`.

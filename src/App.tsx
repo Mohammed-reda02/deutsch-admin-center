@@ -61,6 +61,10 @@ function App() {
   const [contentType, setContentType] = useState<ContentType>("all");
   const [query, setQuery] = useState("");
   const [activePage, setActivePage] = useState("overview");
+  const [selectedContent, setSelectedContent] = useState<(typeof sampleContent)[number] | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem("dca-notifications") !== "off");
+  const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
 
   const selectedProject = projects.find((project) => project.id === activeProject)!;
   const filteredContent = useMemo(() => sampleContent.filter((item) =>
@@ -110,7 +114,10 @@ function App() {
           <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
           <div className="topbar-actions">
             <span className="environment-pill"><i/>بيئة تجريبية</span>
-            <button className="icon-button" aria-label="الإشعارات"><span className="notification-dot"/>♧</button>
+            <div className="notification-wrap">
+              <button className="icon-button" aria-label="الإشعارات" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>♧{notificationsEnabled && <span className="notification-dot"/>}</button>
+              {notificationsOpen && <div className="notification-popover"><strong>الإشعارات</strong><p>{notificationsEnabled ? "لا توجد إشعارات جديدة في الوضع التجريبي." : "الإشعارات متوقفة حاليًا."}</p><button onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}>{notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات"}</button></div>}
+            </div>
             <div className="top-avatar">م</div>
           </div>
         </header>
@@ -125,7 +132,8 @@ function App() {
             <button className="primary-button" onClick={() => setActivePage("content")}><Icon name="plus" size={18}/>استعراض المحتوى</button>
           </section>
 
-          <section className="stats-grid" aria-label="ملخص المشاريع">
+                    {activePage === "overview" && <>
+<section className="stats-grid" aria-label="ملخص المشاريع">
             <div className="stat-card">
               <div className="stat-top"><span>المشاريع المتصلة</span><span className="stat-icon blue"><Icon name="grid"/></span></div>
               <div className="stat-value">3 <small>مشاريع</small></div>
@@ -174,7 +182,7 @@ function App() {
 
           <section className="content-panel">
             <div className="panel-heading">
-              <div><h2>المحتوى الأخير</h2><p>نظرة سريعة على العناصر داخل {selectedProject.id}</p></div>
+              <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
               <span className="demo-badge">بيانات تجريبية</span>
             </div>
             <div className="content-toolbar">
@@ -183,19 +191,56 @@ function App() {
               </div>
               <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
             </div>
-            <div className="content-list">
+            <div className={compactView ? "content-list compact" : "content-list"}>
               {filteredContent.length ? filteredContent.map((item) => (
                 <div className="content-row" key={item.id}>
                   <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
                   <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
                   <span className="content-category">{contentLabels[item.type]}</span>
-                  <button className="row-action" aria-label={`فتح ${item.title}`} onClick={() => setActivePage("content")}><Icon name="external" size={17}/></button>
+                  <button className="row-action" aria-label={`فتح ${item.title}`} onClick={() => setSelectedContent(item)}><Icon name="external" size={17}/></button>
                 </div>
               )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
             </div>
             <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
           </section>
 
+
+          </>}
+          {activePage === "content" && <>
+          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>اختار مشروعًا من القائمة الجانبية لتغيير المحتوى المعروض.</p></div><span className="demo-badge">بيانات تجريبية</span></section>
+          <section className="content-panel">
+            <div className="panel-heading">
+              <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
+              <span className="demo-badge">بيانات تجريبية</span>
+            </div>
+            <div className="content-toolbar">
+              <div className="filter-tabs" role="group" aria-label="نوع المحتوى">
+                {(Object.keys(contentLabels) as ContentType[]).map((type) => <button key={type} className={contentType === type ? "filter-tab active" : "filter-tab"} onClick={() => setContentType(type)}>{contentLabels[type]}</button>)}
+              </div>
+              <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
+            </div>
+            <div className={compactView ? "content-list compact" : "content-list"}>
+              {filteredContent.length ? filteredContent.map((item) => (
+                <div className="content-row" key={item.id}>
+                  <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
+                  <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
+                  <span className="content-category">{contentLabels[item.type]}</span>
+                  <button className="row-action" aria-label={`فتح ${item.title}`} onClick={() => setSelectedContent(item)}><Icon name="external" size={17}/></button>
+                </div>
+              )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
+            </div>
+            <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
+          </section>
+
+
+          </>}
+          {activePage === "activity" && <>
+          <section className="standalone-panel"><div className="panel-heading"><div><h2>سجل النشاط</h2><p>الأحداث المعروضة توضيحية؛ لم يتم ربط النظام بالمستودعات بعد.</p></div><span className="demo-badge">وضع تجريبي</span></div><div className="activity-list"><div className="activity-entry"><span className="activity-mark">✓</span><div><strong>تم فتح لوحة التحكم</strong><small>جلسة العرض الحالية · محليًا</small></div><span>الآن</span></div><div className="activity-entry"><span className="activity-mark">▦</span><div><strong>تم تجهيز واجهة المشاريع</strong><small>A1 · A2 · B1 — بيانات توضيحية</small></div><span>تجريبي</span></div><div className="activity-entry"><span className="activity-mark">⌕</span><div><strong>سجل النشاط الفعلي غير متصل</strong><small>سيظهر النشاط الحقيقي بعد إعداد الـBackend.</small></div><span>معلومة</span></div></div></section>
+          </>}
+          {activePage === "settings" && <>
+          <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">تسجيل الدخول، صلاحيات المالك، ومزامنة الإعدادات ستُضاف في مرحلة الـBackend بعد موافقتك.</div></section>
+          </>}
+          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">تفاصيل عنصر تجريبي</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>بيانات توضيحية فقط</dd></div></dl><p>تفاصيل المحتوى الفعلية ومعاينته وتحريره ستتوفر بعد ربط مستودع المشروع بالـBackend.</p><button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>
       </main>

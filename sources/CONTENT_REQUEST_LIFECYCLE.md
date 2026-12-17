@@ -56,18 +56,13 @@ An assistant may **not**:
 - Delete or rewrite the historical record of a request.
 - View the full audit history reserved for the Owner.
 
-### 2.3 Shouky
+### 2.3 Assistant availability for the initial release
 
-Shouky is the intended assistant for A1/A2/B1, subject to exact identity verification before access is granted.
+**Current decision (2026-12-17): no Assistant has been confirmed for the initial release.** The Admin Center should therefore start in an Owner-only mode. Do not create an Assistant account, send an invitation, assign project scopes, or assume that Shouky (or anyone else) will use the system.
 
-The agreed visibility model has two assistant views:
+The Assistant role and its permission model may remain documented as an optional future capability. They stay inactive until the Owner identifies an actual person and explicitly decides to add that person. If an Assistant is added later, the Owner will register the person's Google account email; the person must sign in with that same Google account; the server must verify the identity match; and the Owner must activate the account before any Assistant permissions take effect.
 
-1. **Shared Queue:** Shouky can see all assistants' Pending Review requests within Shouky's allowed projects, not only requests created by Shouky. Shouky can inspect the proposal, reason, creator, and submission date, but cannot edit, approve, reject, publish, or delete the request.
-2. **My Requests:** Shouky can see all requests Shouky personally created, across their lifecycle statuses, including Owner feedback and the ability to create a new revision from a rejected request.
-
-Shouky does not see other assistants' Approved, Rejected, Published, or Failed requests merely because they belong to another assistant. Shared visibility does not grant decision-making authority. Shouky remains subject to all Assistant restrictions above.
-
-Shouky's exact GitHub username or verified account identity has not yet been supplied/confirmed. Do not provision access based on the display name alone.
+Until that separate decision is made, all administrative actions are performed by the Owner. The absence of Assistants must not block or complicate the Owner's content-management workflow.
 
 ## 3. Supported request types
 
@@ -339,18 +334,18 @@ The server must check the current record on every privileged request. Missing, d
 
 Only the Owner can manage assistant roles, status, and project scopes.
 
-### 13.1 Assistant account invitation and identity binding
+### 13.1 Optional future Assistant invitations (not part of the initial release)
 
-**Agreed decision (2026-12-17):** the Owner can register/invite an assistant using the email address of that person's Google account. Administrative access must not be granted merely because someone knows or enters the email address. The person must sign in through Google Authentication using the same Google account that the Owner added.
+**Current decision (2026-12-17):** the initial release is Owner-only because no Assistant has been confirmed. Do not build or send invitations, create Assistant records, or allocate project scopes as part of the initial release. The Owner's normal workflow must work fully without any Assistant.
 
-The intended flow is:
-1. The Owner enters the assistant's Google account email address and selects the allowed project scope (A1, A2, and/or B1).
-2. The system stores the invitation as pending; it does not grant active assistant permissions yet.
-3. The invited person signs in with Google Authentication.
-4. The server verifies that the authenticated account matches the invited Google account before linking the invitation to that Firebase Auth UID.
-5. Only after successful identity matching and Owner-controlled activation does the account receive the Assistant role and its assigned project scope.
+The previously agreed Google-account invitation approach is retained only as a future option if the Owner later identifies a real Assistant and explicitly chooses to add them:
+1. The Owner enters that person's Google account email and selects the allowed project scope (A1, A2, and/or B1).
+2. The invitation remains pending and grants no permissions.
+3. The person signs in through Google Authentication using the same Google account.
+4. The server verifies the authenticated identity against the invitation; a different account cannot claim it.
+5. The Owner explicitly activates the verified account before Assistant permissions take effect.
 
-A different Google account must not be able to claim the invitation or gain permissions. The Owner remains responsible for activating, disabling, reactivating, and changing project scopes. Technical details such as email normalization, verified-email requirements, invitation expiry/revocation, duplicate invitations, and safe handling of Google account email changes remain open for implementation design. Do not grant privileges based on a client-supplied email alone; identity matching and authorization must be enforced server-side.
+No Assistant is currently invited or provisioned. Email normalization, verified-email requirements, invitation expiry/revocation, duplicate invitations, and safe handling of Google account email changes remain future implementation questions. Authorization and identity matching must be enforced server-side, never based on a client-supplied email alone.
 
 ## 14. Decisions and open questions
 
@@ -416,6 +411,8 @@ When a new detail is discussed:
 5. Preserve previous decisions and explain any superseded rule rather than erasing its history.
 
 ### Decision history
+
+- **2026-12-17:** Superseded the earlier assumption that Shouky would be the initial Assistant. No Assistant is currently confirmed; the initial release is Owner-only. Google-account invitations and Assistant permissions remain optional future functionality and must not be activated until the Owner identifies a real person and explicitly requests access.
 
 - **2026-12-17:** Agreed that the Owner can invite/register assistants by Google account email; the invitee must authenticate with that same Google account, and permissions are not granted until the server verifies the identity match and the Owner activates the account. Invitation expiry, email verification details, and related edge cases remain open for technical design.
 

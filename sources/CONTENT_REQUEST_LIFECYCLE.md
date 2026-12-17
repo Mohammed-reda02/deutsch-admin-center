@@ -146,7 +146,7 @@ Example: an assistant wants to edit a B1 lesson.
 11. If approved, publishing is a separate controlled step.
 12. The request becomes Published only after successful application; a failed application must not be shown as successfully published.
 
-The exact UI and whether approval and publishing are separate Owner actions or a controlled sequence still need confirmation.
+**Agreed planning decision (2026-12-17): Owner approval and publishing are separate actions.** The Owner first approves or rejects the request. Approval changes the request to Approved but does not change student-facing content. The Owner then explicitly starts the separate Publish action. The request becomes Published only after the server verifies that the change was successfully applied. If publishing fails, the system records and displays the failure accurately; it must not report Published.
 
 ## 7. Submitted-request immutability
 
@@ -284,6 +284,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 - Shouky can see the shared pending queue within assigned project scope, not only Shouky's own requests.
 - Shouky cannot access full audit history or privileged administrative actions.
 - A submitted request should not be editable by its creator; corrections use a separate request.
+- Owner approval and publishing are separate explicit actions: Approved does not change student-facing content; the Owner must separately initiate Publish, and Published is recorded only after verified success.
 - An assistant may create a new revision based on a rejected request; the old rejected request remains preserved.
 - The Owner can comment on a request, and its creator can reply in the same request thread without changing the submitted proposal or its status.
 - Administrative Firestore access is server-only; browser code does not access admin collections directly.
@@ -291,7 +292,7 @@ Only the Owner can manage assistant roles, status, and project scopes.
 ### Proposed details still requiring explicit confirmation
 
 - Confirm the full lifecycle state model and allowed transitions.
-- Confirm whether Owner approval and publishing are separate actions or one controlled Owner workflow.
+- Define the detailed Publish operation, retry behavior, and recovery from partial multi-file publishing failures.
 - Confirm exact content categories and request payload structure.
 - Confirm the stale-conflict resolution flow.
 - Confirm audit event schema and retention.
@@ -333,3 +334,4 @@ When a new detail is discussed:
 - **2026-12-17:** Approved comment editing/deletion in principle; each participant may edit or delete only their own comments, while the Owner may delete any comment. Also agreed that discussion messages are visible to all assistants who can access the corresponding request through the shared queue, not only the Owner and request creator.
 - **2026-12-17:** Agreed that editing a comment preserves its previous text in an edit history, together with editor identity and timestamp. The latest text remains the current display; prior versions remain reviewable by the Owner and assistants authorized to view the request.
 - **2026-12-17:** Agreed that deleting a comment removes its text and edit history permanently; no recoverable copy is kept. A metadata-only audit event may record who deleted it, when, and which request it belonged to, without retaining the deleted text.
+- **2026-12-17:** Agreed that Owner approval and publishing are separate explicit actions. Approval sets the request to Approved without changing student-facing content; the Owner separately initiates publishing, and Published is recorded only after verified success.

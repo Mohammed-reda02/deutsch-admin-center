@@ -232,3 +232,7 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .auth-signout-button { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); padding: 7px 10px; font-size: 10px; font-weight: 700; }
 .auth-signout-button:hover { color: var(--primary); border-color: var(--primary); }
 @media (max-width: 600px) { .auth-card { padding: 26px 20px; } .auth-signout-button { font-size: 9px; padding: 6px 8px; } }
+
+.auth-input { width: 100%; min-height: 46px; margin: 8px 0 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; background: var(--page); color: var(--text); direction: ltr; text-align: left; }
+.auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.google-signin-button:disabled { opacity: .55; cursor: not-allowed; }

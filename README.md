@@ -30,4 +30,4 @@ Provide one secure Owner/Assistant administration workflow for managing learning
 
 Planning only. The initial Phase 0 audit and Phase 1 proposal must be reviewed and explicitly approved before implementation begins.
 
-See [Phase 0 plan](sources/PHASE_0_ADMIN_PLAN.md) on the `planning` branch.
+See [Phase 0 plan](https://github.com/Mohammed-reda02/deutsch-admin-center/blob/planning/sources/PHASE_0_ADMIN_PLAN.md) on the `planning` branch.

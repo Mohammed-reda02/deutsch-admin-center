@@ -399,3 +399,15 @@ The following decisions were explicitly confirmed by the Owner during the Phase 
 - [ ] Free-tier feasibility is rechecked with billing still disabled.
 
 **Current status:** Phase 1B design document only. No application code, Firebase project/rules, Vercel project/settings, GitHub permissions/tokens, student content, student-app branch, or deployment has been changed.
+
+## 16. GitHub App permission design — preliminary decision
+
+The Owner approved this permission set as the preliminary design only:
+
+- Install the GitHub App on the three student repositories only: A1, A2, and B1.
+- Contents: Read & Write.
+- Metadata: Read-only.
+- Pull requests: Read & Write only if the implementation uses a pull-request review workflow; otherwise omit this permission.
+- No access to Administration, Actions, or Issues.
+- Enforce a server-side repository allowlist and file/branch allowlist. Never expose GitHub credentials to browser code.
+- This approval records a design decision only. It does not authorize changing the existing GitHub App installation, repository selection, permissions, credentials, or any repository content. Those actions require separate explicit approval after reviewing the actual configuration and least-privilege risks.

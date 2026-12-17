@@ -454,3 +454,14 @@ The Owner approved this permission set as the preliminary design only:
 - Authorized domains shown: `localhost`, `deutsch-center-admin.firebaseapp.com`, `deutsch-center-admin.web.app`. The final Vercel domain is not yet known and must be added only after deployment URL selection.
 - Firebase App Check has not been registered or enforced. reCAPTCHA Enterprise key creation is deferred until the final Vercel domain is known and the free-tier / no-billing conditions are rechecked. Do not enable billing or enforcement.
 - No Firebase application code has been added to the repository and no Firebase rules have been changed.
+
+
+## 18. Owner-confirmed Firestore access pattern (2026-12-17)
+
+- The Owner approved a server-API-only access pattern for all central admin Firestore data.
+- The browser must not read from or write to Firestore directly. It communicates with the central application's server API.
+- Every privileged API request must verify the Firebase Authentication ID token server-side, then load the current admin-user record from a server-controlled source and check active status, role, project scope, and action.
+- The server uses a server-side Firebase Admin SDK / equivalent privileged server credential. Any credential must remain exclusively in server-side secret storage and must never enter browser bundles, source maps, client storage, API responses, or logs.
+- Important: Firebase Admin SDK access bypasses Firestore Security Rules. Therefore the API authorization checks are mandatory, and deny-all client rules remain in place as defense in depth; they do not protect against a compromised or incorrectly authorized server.
+- No direct client Firestore SDK access is to be added for admin collections.
+- The current Firestore deny-all rules remain unchanged. This is an architecture decision only; it does not authorize code changes, credential creation, rule deployment, or Firebase configuration changes.

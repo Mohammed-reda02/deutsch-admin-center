@@ -214,3 +214,21 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .content-detail-modal p { color: var(--muted); font-size: 11px; line-height: 1.8; }
 .content-list.compact .content-row { padding-top: 6px; padding-bottom: 6px; }
 @media (max-width: 600px) { .content-page-intro { align-items: flex-start; gap: 10px; flex-direction: column; } .standalone-panel { padding: 15px; } .content-detail-modal { padding: 22px 17px; } }
+
+
+/* Firebase Google sign-in */
+.auth-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--page); }
+.auth-card { width: min(100%, 440px); padding: 36px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.auth-card .brand-mark { margin: 0 auto 20px; }
+.auth-card h1 { margin: 12px 0 8px; font-size: 23px; }
+.auth-card > p { color: var(--muted); font-size: 12px; line-height: 1.9; }
+.auth-help { margin-top: 12px; padding: 10px; border-radius: 9px; background: var(--page); text-align: right; overflow-wrap: anywhere; }
+.auth-help code { direction: ltr; unicode-bidi: embed; }
+.google-signin-button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 24px 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; transition: .18s ease; }
+.google-signin-button:hover { border-color: var(--primary); background: var(--primary-soft); }
+.google-signin-button span { font: 800 18px Inter,sans-serif; color: #4285f4; }
+.auth-footnote { display: block; margin-top: 18px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+.auth-error { margin-top: 14px; padding: 10px 12px; border-radius: 9px; background: #fff0ef; color: #b4443d; font-size: 11px; line-height: 1.7; }
+.auth-signout-button { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); padding: 7px 10px; font-size: 10px; font-weight: 700; }
+.auth-signout-button:hover { color: var(--primary); border-color: var(--primary); }
+@media (max-width: 600px) { .auth-card { padding: 26px 20px; } .auth-signout-button { font-size: 9px; padding: 6px 8px; } }

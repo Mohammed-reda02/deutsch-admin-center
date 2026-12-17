@@ -120,7 +120,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <button className="icon-button" aria-label="الإشعارات" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>♧{notificationsEnabled && <span className="notification-dot"/>}</button>
               {notificationsOpen && <div className="notification-popover"><strong>الإشعارات</strong><p>{notificationsEnabled ? "لا توجد إشعارات جديدة في الوضع التجريبي." : "الإشعارات متوقفة حاليًا."}</p><button onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}>{notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات"}</button></div>}
             </div>
-            <div className="top-avatar">م</div>
+            <button className="auth-signout-button" onClick={onSignOut}>تسجيل الخروج</button><div className="top-avatar" title={user.email ?? "حساب Google"}>{(user.displayName || user.email || "م").charAt(0)}</div>
           </div>
         </header>
 

@@ -23,17 +23,14 @@ type Project = {
   name: string;
   level: string;
   description: string;
-  lessons: number;
-  quizzes: number;
-  shortcuts: number;
   color: string;
   initials: string;
 };
 
 const projects: Project[] = [
-  { id: "A1", name: "Spektrum Deutsch A1", level: "مستوى مبتدئ", description: "أساسيات اللغة الألمانية وبناء القواعد الأولى.", lessons: 12, quizzes: 8, shortcuts: 34, color: "mint", initials: "A1" },
-  { id: "A2", name: "Spektrum Deutsch A2", level: "مستوى ما قبل المتوسط", description: "توسيع المفردات والتراكيب والتواصل اليومي.", lessons: 10, quizzes: 10, shortcuts: 46, color: "violet", initials: "A2" },
-  { id: "B1", name: "Deutsch Spektrum B1", level: "مستوى متوسط", description: "تطوير الفهم والتعبير والاستعداد للمستوى B1.", lessons: 12, quizzes: 9, shortcuts: 52, color: "amber", initials: "B1" },
+  { id: "A1", name: "Spektrum Deutsch A1", level: "مستوى مبتدئ", description: "أساسيات اللغة الألمانية وبناء القواعد الأولى.", color: "mint", initials: "A1" },
+  { id: "A2", name: "Spektrum Deutsch A2", level: "مستوى ما قبل المتوسط", description: "توسيع المفردات والتراكيب والتواصل اليومي.", color: "violet", initials: "A2" },
+  { id: "B1", name: "Deutsch Spektrum B1", level: "مستوى متوسط", description: "تطوير الفهم والتعبير والاستعداد للمستوى B1.", color: "amber", initials: "B1" },
 ];
 
 type ContentItem = {
@@ -181,7 +178,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     const content = summaries[project.id]?.content;
     return {
       lessons: total.lessons + (content?.lessons.count ?? 0),
-      quizzes: total.quizzes + (content?.quizzes.count ?? 0),
+      quizzes: total.quizzes + (content?.quizzes.chapters.length ?? 0),
       shortcuts: total.shortcuts + (content?.shortcuts.count ?? 0),
     };
   }, { lessons: 0, quizzes: 0, shortcuts: 0 });
@@ -260,7 +257,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <div className="stat-card">
               <div className="stat-top"><span>الاختبارات</span><span className="stat-icon orange">✓</span></div>
               <div className="stat-value">{allProjectsReady ? totals.quizzes : "—"} <small>اختبارًا</small></div>
-              <div className="stat-foot">{allProjectsReady ? "إجمالي الأسئلة من GitHub · main" : "بانتظار تحميل بيانات المشاريع"}</div>
+              <div className="stat-foot">{allProjectsReady ? "عدد الاختبارات من GitHub · main" : "بانتظار تحميل بيانات المشاريع"}</div>
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>الشورتكات</span><span className="stat-icon green">⌘</span></div>
@@ -285,7 +282,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 <p className="project-description">{project.description}</p>
                 <div className="project-metrics">
                   <div><strong>{summaries[project.id]?.content.lessons.count ?? "—"}</strong><span>دروس</span></div>
-                  <div><strong>{summaries[project.id]?.content.quizzes.count ?? "—"}</strong><span>أسئلة</span></div>
+                  <div><strong>{summaries[project.id]?.content.quizzes.chapters.length ?? "—"}</strong><span>اختبارات</span></div>
                   <div><strong>{summaries[project.id]?.content.shortcuts.count ?? "—"}</strong><span>شورتكات</span></div>
                 </div>
                 <button className="project-open" onClick={() => { setActiveProject(project.id); setActivePage("content"); }}>فتح المشروع <Icon name="arrow" size={17}/></button>

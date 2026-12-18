@@ -175,11 +175,18 @@ export default async function handler(req, res) {
       return sendError(res, 400, "invalid_draft_id");
     }
 
+    const draftRef = drafts.doc(id);
+    const existing = await draftRef.get();
+    if (!existing.exists) return sendError(res, 404, "draft_not_found");
+    if (existing.data()?.status !== "draft") {
+      return sendError(res, 409, "draft_not_editable");
+    }
+
     const updates = {};
     if (Object.hasOwn(req.body, "targetId")) {
       const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
       const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
-      const contentType = (await drafts.doc(id).get()).data()?.contentType;
+      const contentType = existing.data()?.contentType;
       const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
       if (!validTarget) return sendError(res, 400, "invalid_target_id");
       updates.targetId = targetId;
@@ -203,13 +210,6 @@ export default async function handler(req, res) {
     }
     if (Object.keys(updates).length === 0) {
       return sendError(res, 400, "no_editable_fields");
-    }
-
-    const draftRef = drafts.doc(id);
-    const existing = await draftRef.get();
-    if (!existing.exists) return sendError(res, 404, "draft_not_found");
-    if (existing.data()?.status !== "draft") {
-      return sendError(res, 409, "draft_not_editable");
     }
 
     await draftRef.update({

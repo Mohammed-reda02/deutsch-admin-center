@@ -254,7 +254,7 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .draft-editor-modal h2 { margin-bottom: 16px; }
 .draft-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .draft-form-grid label, .draft-field { display: grid; gap: 6px; margin: 0 0 13px; color: var(--muted); font-size: 10px; font-weight: 700; }
-.draft-form-grid select, .draft-field input, .draft-field textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; background: var(--page); color: var(--text); font: 11px inherit; outline: none; }
+.draft-form-grid select, .draft-field input, .draft-field textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; background: var(--page); color: var(--text); font: inherit; font-size: 11px; outline: none; }
 .draft-form-grid select, .draft-field input { min-height: 40px; }
 .draft-field textarea { resize: vertical; min-height: 180px; direction: ltr; text-align: left; font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
 .draft-form-grid select:focus, .draft-field input:focus, .draft-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }

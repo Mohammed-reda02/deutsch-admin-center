@@ -25,7 +25,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-package-lock --no-audit --no-fund
-      - name: Check draft API syntax
-        run: node --check api/drafts/index.js
+      - name: Check backend API syntax
+        run: |
+          node --check api/drafts/index.js
+          node --check api/content/publish.js
       - name: TypeScript and Vite build
         run: npm run build

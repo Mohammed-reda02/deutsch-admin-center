@@ -3,7 +3,7 @@ import { requireOwner } from "../../server/owner-auth.js";
 const PROJECTS = Object.freeze({
   A1: {
     repository: "spektrum-deutsch-a1",
-    branch: "main",
+    branch: "v2",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
@@ -12,7 +12,7 @@ const PROJECTS = Object.freeze({
   },
   A2: {
     repository: "spektrum-deutsch-a2",
-    branch: "main",
+    branch: "v2",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
@@ -21,7 +21,7 @@ const PROJECTS = Object.freeze({
   },
   B1: {
     repository: "deutsch-spektrum-b1",
-    branch: "main",
+    branch: "v2",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",

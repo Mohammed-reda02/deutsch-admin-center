@@ -1,9 +1,10 @@
-name: Verify backend drafts API
+name: Verify backend drafts API and UI
 
 on:
   push:
     branches:
       - backend-drafts-api
+      - stage-f-draft-ui
   pull_request:
     branches:
       - mvp

@@ -175,9 +175,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         const result = await response.json().catch(() => null) as any;
         if (!response.ok || !result?.content) throw new Error(result?.error || "تعذر تحميل محتوى المشروع.");
         const next: ContentItem[] = [
-          ...(result.content.lessons?.items || []).map((item: any) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "المستودع · v2" })),
-          ...(result.content.quizzes?.chapters || []).map((item: any) => ({ id: item.chapter, title: `اختبار ${item.chapter.toUpperCase()} · ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "المستودع · v2" })),
-          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · v2" })),
+          ...(result.content.lessons?.items || []).map((item: any) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "المستودع · website-url" })),
+          ...(result.content.quizzes?.chapters || []).map((item: any) => ({ id: item.chapter, title: `اختبار ${item.chapter.toUpperCase()} · ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "المستودع · website-url" })),
+          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · website-url" })),
         ];
         if (!controller.signal.aborted) setContentItems(next);
       } catch (error) { if (!controller.signal.aborted) setContentError(error instanceof Error ? error.message : "تعذر تحميل محتوى المشروع."); }
@@ -449,11 +449,11 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
           </>}
           {activePage === "content" && <>
-          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>المحتوى يُقرأ مباشرة من مستودع المشروع على فرع v2، والمعاينة للقراءة فقط.</p></div><span className="demo-badge">مصدر مباشر · v2</span></section>
+          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>المحتوى يُقرأ مباشرة من مستودع المشروع على فرع website-url، والمعاينة للقراءة فقط.</p></div><span className="demo-badge">مصدر مباشر · website-url</span></section>
           <section className="content-panel">
             <div className="panel-heading">
               <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
-              <span className="demo-badge">مصدر مباشر · v2</span>
+              <span className="demo-badge">مصدر مباشر · website-url</span>
             </div>
             <div className="content-toolbar">
               <div className="filter-tabs" role="group" aria-label="نوع المحتوى">
@@ -556,7 +556,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
             </section>
           </div>}
-          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">معاينة من المستودع · v2</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الصلاحية</dt><dd>قراءة فقط · دون تعديل المحتوى المنشور</dd></div></dl>{detailLoading ? <p>جارٍ تحميل التفاصيل...</p> : detailError ? <p className="auth-error">{detailError}</p> : selectedContentDetail ? <ContentPreview type={selectedContent.type} detail={selectedContentDetail}/> : <p>لا توجد تفاصيل متاحة لهذا العنصر.</p>}<button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
+          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">معاينة من المستودع · website-url</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الصلاحية</dt><dd>قراءة فقط · دون تعديل المحتوى المنشور</dd></div></dl>{detailLoading ? <p>جارٍ تحميل التفاصيل...</p> : detailError ? <p className="auth-error">{detailError}</p> : selectedContentDetail ? <ContentPreview type={selectedContent.type} detail={selectedContentDetail}/> : <p>لا توجد تفاصيل متاحة لهذا العنصر.</p>}<button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>
       </main>

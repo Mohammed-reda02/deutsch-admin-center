@@ -94,6 +94,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
   const [drafts, setDrafts] = useState<DraftRecord[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
+  const [draftReload, setDraftReload] = useState(0);
   const [draftsError, setDraftsError] = useState("");
   const [draftFilter, setDraftFilter] = useState<ProjectId | "all">("all");
   const [draftEditorOpen, setDraftEditorOpen] = useState(false);
@@ -137,7 +138,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     })();
 
     return () => controller.abort();
-  }, [activePage, user]);
+  }, [activePage, user, draftReload]);
 
   const selectedProject = projects.find((project) => project.id === activeProject)!;
   const visibleDrafts = drafts.filter((draft) => draftFilter === "all" || draft.project === draftFilter);
@@ -397,7 +398,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
               <div className="draft-list">
                 {draftsLoading ? <div className="empty-state">جارٍ تحميل المسودات...</div>
-                  : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => setActivePage("overview") || setActivePage("drafts")}>إعادة المحاولة</button></div>
+                  : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => setDraftReload((value) => value + 1)}>إعادة المحاولة</button></div>
                   : visibleDrafts.length ? visibleDrafts.map((draft) => (
                     <article className="draft-card" key={draft.id}>
                       <div className="draft-card-main">

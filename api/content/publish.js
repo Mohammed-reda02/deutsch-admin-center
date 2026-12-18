@@ -145,7 +145,7 @@ export default async function handler(req, res) {
       if (!snapshot.exists) fail(404, "draft_not_found");
       const data = snapshot.data();
       if (data?.status !== "draft") fail(409, "draft_not_editable");
-      draft = { ...data, id: snapshot.id };
+      draft = { ...data, id: snapshot.id, targetId: data.targetId ?? "k1" };
       transaction.update(draftRef, { status: "publishing", updatedAt: FieldValue.serverTimestamp() });
     });
 

@@ -7,8 +7,8 @@ const PROJECTS = Object.freeze({
 });
 
 async function fetchJson(repository, branch, path) {
-  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}`;
-  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}?t=${Date.now()}`;
+  const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("source_unavailable");
   const text = await response.text();
   if (text.length > 5_000_000) throw new Error("source_too_large");

@@ -18,6 +18,7 @@ type ServerVerification =
 type ProjectId = "A1" | "A2" | "B1";
 type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
 type DraftContentType = Exclude<ContentType, "all">;
+type ContentItem = { id: string; title: string; type: DraftContentType; project: ProjectId; updated: string };
 type DraftRecord = {
   id: string;
   project: ProjectId;
@@ -83,12 +84,45 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   }
 }
 
+function ContentPreview({ type, detail }: { type: DraftContentType; detail: any }) {
+  if (type === "lessons") return <div className="content-preview">
+    {detail?.introAr && <p>{detail.introAr}</p>}
+    {detail?.curriculumTopics && <p><strong>موضوعات الدرس: </strong>{detail.curriculumTopics}</p>}
+    {Array.isArray(detail?.rules) && detail.rules.map((rule: any, index: number) => <article key={rule.num ?? index}>
+      <h3>{rule.num ? `${rule.num}. ` : ""}{rule.titleAr || rule.titleDe || "قاعدة"}</h3>
+      {rule.arExplanation && <p>{rule.arExplanation}</p>}
+      {rule.deExplanation && <p dir="ltr">{rule.deExplanation}</p>}
+      {rule.table?.headers && Array.isArray(rule.table.rows) && <div className="content-preview-table"><table><thead><tr>{rule.table.headers.map((cell: string, i: number) => <th key={i}>{cell}</th>)}</tr></thead><tbody>{rule.table.rows.map((row: string[], i: number) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>}
+      {rule.shortcut && <p><strong>تذكّر: </strong>{rule.shortcut}</p>}
+      {Array.isArray(rule.examples) && rule.examples.map((example: any, i: number) => <p key={i}><span dir="ltr">{example.de}</span>{example.ar && <> — {example.ar}</>}</p>)}
+    </article>)}
+    {Array.isArray(detail?.structures) && <article><h3>التعبيرات والتراكيب</h3>{detail.structures.map((entry: any, i: number) => <p key={i}><strong dir="ltr">{entry.de}</strong><br/>{entry.ar}<br/><span dir="ltr">{entry.ex}</span></p>)}</article>}
+  </div>;
+  if (type === "quizzes") return <div className="content-preview">
+    {Array.isArray(detail) && detail.map((question: any, index: number) => <article key={index}>
+      <h3>{index + 1}. {question.q}</h3>
+      {Array.isArray(question.options) && <ol>{question.options.map((option: string, i: number) => <li key={i}>{option}{question.correct === i ? " ✓" : ""}</li>)}</ol>}
+      {question.explain && <p>{question.explain}</p>}
+    </article>)}
+  </div>;
+  return <div className="content-preview">{Array.isArray(detail) && detail.map((entry: any, index: number) => <article key={index}>
+    <h3>{entry.title || `عنصر ${index + 1}`}</h3>{entry.body && <p>{entry.body}</p>}{entry.ex && <p dir="ltr">{entry.ex}</p>}
+    {Array.isArray(entry.content) && entry.content.map((part: any, i: number) => <div key={i}>{part.value && <p>{part.value}</p>}{part.explanation && <p>{part.explanation}</p>}{Array.isArray(part.rows) && <ul>{part.rows.map((row: any, j: number) => <li key={j}>{Array.isArray(row) ? row.join(" — ") : String(row)}</li>)}</ul>}</div>)}
+  </article>)}</div>;
+}
+
 function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [activeProject, setActiveProject] = useState<ProjectId>("A1");
   const [contentType, setContentType] = useState<ContentType>("all");
   const [query, setQuery] = useState("");
   const [activePage, setActivePage] = useState("overview");
-  const [selectedContent, setSelectedContent] = useState<(typeof sampleContent)[number] | null>(null);
+  const [selectedContent, setSelectedContent] = useState<ContentItem | null>(null);
+  const [contentItems, setContentItems] = useState<ContentItem[]>([]);
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentError, setContentError] = useState("");
+  const [selectedContentDetail, setSelectedContentDetail] = useState<any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem("dca-notifications") !== "off");
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
@@ -139,6 +173,46 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
     return () => controller.abort();
   }, [activePage, user, draftReload]);
+
+  useEffect(() => {
+    if (activePage !== "content" && activePage !== "overview") return;
+    const controller = new AbortController();
+    setContentLoading(true); setContentError("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const response = await fetch(`/api/content/summary?project=${activeProject}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store", signal: controller.signal });
+        const result = await response.json().catch(() => null) as any;
+        if (!response.ok || !result?.content) throw new Error(result?.error || "تعذر تحميل محتوى المشروع.");
+        const next: ContentItem[] = [
+          ...(result.content.lessons?.items || []).map((item: any) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "المستودع · v2" })),
+          ...(result.content.quizzes?.chapters || []).map((item: any) => ({ id: item.chapter, title: `اختبار ${item.chapter.toUpperCase()} · ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "المستودع · v2" })),
+          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · v2" })),
+        ];
+        if (!controller.signal.aborted) setContentItems(next);
+      } catch (error) { if (!controller.signal.aborted) setContentError(error instanceof Error ? error.message : "تعذر تحميل محتوى المشروع."); }
+      finally { if (!controller.signal.aborted) setContentLoading(false); }
+    })();
+    return () => controller.abort();
+  }, [activePage, activeProject, user]);
+
+  useEffect(() => {
+    if (!selectedContent) return;
+    const controller = new AbortController();
+    setSelectedContentDetail(null); setDetailError(""); setDetailLoading(true);
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const params = new URLSearchParams({ project: selectedContent.project, type: selectedContent.type, id: selectedContent.id });
+        const response = await fetch(`/api/content/detail?${params.toString()}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store", signal: controller.signal });
+        const result = await response.json().catch(() => null) as any;
+        if (!response.ok || !result || !("item" in result)) throw new Error(result?.error || "تعذر تحميل تفاصيل المحتوى.");
+        if (!controller.signal.aborted) setSelectedContentDetail(result.item);
+      } catch (error) { if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : "تعذر تحميل التفاصيل."); }
+      finally { if (!controller.signal.aborted) setDetailLoading(false); }
+    })();
+    return () => controller.abort();
+  }, [selectedContent, user]);
 
   const selectedProject = projects.find((project) => project.id === activeProject)!;
   const visibleDrafts = drafts.filter((draft) => draftFilter === "all" || draft.project === draftFilter);
@@ -211,11 +285,10 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       setDraftSaving(false);
     }
   }
-  const filteredContent = useMemo(() => sampleContent.filter((item) =>
-    item.project === activeProject &&
+  const filteredContent = useMemo(() => contentItems.filter((item) =>
     (contentType === "all" || item.type === contentType) &&
     item.title.toLowerCase().includes(query.toLowerCase())
-  ), [activeProject, contentType, query]);
+  ), [contentItems, contentType, query]);
 
   return (
     <div className="app-shell">
@@ -337,8 +410,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
             </div>
             <div className={compactView ? "content-list compact" : "content-list"}>
-              {filteredContent.length ? filteredContent.map((item) => (
-                <div className="content-row" key={item.id}>
+              {contentLoading ? <div className="empty-state">جارٍ تحميل المحتوى من المستودع...</div> : contentError ? <div className="empty-state">{contentError}</div> : filteredContent.length ? filteredContent.map((item) => (
+                <div className="content-row" key={`${item.type}-${item.id}`}>
                   <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
                   <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
                   <span className="content-category">{contentLabels[item.type]}</span>
@@ -352,7 +425,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
           </>}
           {activePage === "content" && <>
-          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>اختار مشروعًا من القائمة الجانبية لتغيير المحتوى المعروض.</p></div><span className="demo-badge">بيانات تجريبية</span></section>
+          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>المحتوى يُقرأ مباشرة من مستودع المشروع على فرع v2، والمعاينة للقراءة فقط.</p></div><span className="demo-badge">مصدر مباشر · v2</span></section>
           <section className="content-panel">
             <div className="panel-heading">
               <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
@@ -365,8 +438,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
             </div>
             <div className={compactView ? "content-list compact" : "content-list"}>
-              {filteredContent.length ? filteredContent.map((item) => (
-                <div className="content-row" key={item.id}>
+              {contentLoading ? <div className="empty-state">جارٍ تحميل المحتوى من المستودع...</div> : contentError ? <div className="empty-state">{contentError}</div> : filteredContent.length ? filteredContent.map((item) => (
+                <div className="content-row" key={`${item.type}-${item.id}`}>
                   <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
                   <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
                   <span className="content-category">{contentLabels[item.type]}</span>
@@ -459,7 +532,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
             </section>
           </div>}
-          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">تفاصيل عنصر تجريبي</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>بيانات توضيحية فقط</dd></div></dl><p>تفاصيل المحتوى الفعلية ومعاينته وتحريره ستتوفر بعد ربط مستودع المشروع بالـBackend.</p><button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
+          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">معاينة من المستودع · v2</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الصلاحية</dt><dd>قراءة فقط · دون تعديل المحتوى المنشور</dd></div></dl>{detailLoading ? <p>جارٍ تحميل التفاصيل...</p> : detailError ? <p className="auth-error">{detailError}</p> : selectedContentDetail ? <ContentPreview type={selectedContent.type} detail={selectedContentDetail}/> : <p>لا توجد تفاصيل متاحة لهذا العنصر.</p>}<button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>
       </main>

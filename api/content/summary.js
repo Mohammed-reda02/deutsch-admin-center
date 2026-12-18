@@ -66,10 +66,10 @@ function summarize(type, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("invalid_shortcuts_schema");
   }
-  const groups = Object.entries(data).map(([group, items]) => ({
-    group,
-    count: countArrays(items),
-  }));
+  const groups = Object.entries(data).map(([group, items]) => {
+    if (!Array.isArray(items)) throw new Error("invalid_shortcuts_schema");
+    return { group, count: items.length };
+  });
   return {
     count: groups.reduce((total, group) => total + group.count, 0),
     groups,

@@ -5,6 +5,7 @@ on:
     branches:
       - backend-drafts-api
       - stage-f-draft-ui
+      - stage-f-content-live
   pull_request:
     branches:
       - mvp

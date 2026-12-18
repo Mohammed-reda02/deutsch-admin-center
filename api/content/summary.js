@@ -71,8 +71,9 @@ function summarize(type, data) {
 }
 
 async function fetchJson(repository, branch, path) {
-  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}`;
+  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}?t=${Date.now()}`;
   const response = await fetch(url, {
+    cache: "no-store",
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10000),
   });

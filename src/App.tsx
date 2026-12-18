@@ -126,6 +126,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
   const [draftSaving, setDraftSaving] = useState(false);
   const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
+  const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   const [publishError, setPublishError] = useState("");
   const [draftFormError, setDraftFormError] = useState("");
   const [draftForm, setDraftForm] = useState({
@@ -315,6 +316,40 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       setDraftSaving(false);
     }
   }
+  async function deleteDraft(draft: DraftRecord) {
+    if (draft.status !== "draft" || deletingDraftId) return;
+    if (!window.confirm(`هتحذف المسودة «${draft.title}» نهائيًا؟\\n\\nالحذف هيشيل المسودة من Firestore فقط، ومش هيغيّر أي محتوى منشور.`)) return;
+
+    setPublishError("");
+    setDeletingDraftId(draft.id);
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/drafts", {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ id: draft.id }),
+      });
+      const result = await response.json().catch(() => null) as { success?: boolean; error?: string } | null;
+      if (!response.ok || result?.success !== true) {
+        const messages: Record<string, string> = {
+          draft_not_deletable: "لا يمكن حذف مسودة تم نشرها أو يجري نشرها.",
+          draft_not_found: "المسودة غير موجودة؛ حدّث القائمة وحاول مرة أخرى.",
+          owner_access_required: "الحساب الحالي ليس لديه صلاحية المالك.",
+        };
+        throw new Error(messages[result?.error || ""] || `تعذر حذف المسودة: ${result?.error || "خطأ غير معروف"}`);
+      }
+      setDrafts((current) => current.filter((item) => item.id !== draft.id));
+    } catch (error) {
+      setPublishError(error instanceof Error ? error.message : "تعذر حذف المسودة.");
+    } finally {
+      setDeletingDraftId(null);
+    }
+  }
+
   async function publishDraft(draft: DraftRecord) {
     if (draft.status !== "draft" || publishingDraftId) return;
     const targetLabel = `${draft.project} / ${draft.contentType} / ${draft.targetId}`;
@@ -554,8 +589,11 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                       </div>
                       <div className="draft-card-actions">
                         <span className="draft-status">{draft.status === "draft" ? "مسودة" : draft.status === "published" ? "تم النشر" : draft.status === "publishing" ? "جارٍ النشر" : draft.status}</span>
-                        <button className="row-action" disabled={draft.status !== "draft"} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
-                        {draft.status === "draft" && <button className="primary-button" disabled={Boolean(publishingDraftId)} onClick={() => void publishDraft(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "نشر"}</button>}
+                        <button className="row-action" disabled={draft.status !== "draft" || Boolean(deletingDraftId)} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
+                        {draft.status === "draft" && <>
+                          <button className="row-action" disabled={Boolean(deletingDraftId) || Boolean(publishingDraftId)} onClick={() => void deleteDraft(draft)}>{deletingDraftId === draft.id ? "جارٍ الحذف..." : "حذف"}</button>
+                          <button className="primary-button" disabled={Boolean(publishingDraftId) || Boolean(deletingDraftId)} onClick={() => void publishDraft(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "نشر"}</button>
+                        </>}
                       </div>
                     </article>
                   )) : <div className="empty-state">مفيش مسودات محفوظة للمشروع ده لسه.</div>}

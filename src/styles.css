@@ -202,8 +202,34 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .toggle-switch.on { background: var(--primary); }
 .toggle-switch.on span { transform: translateX(-18px); }
 .settings-note { margin-top: 10px; padding: 12px; border-radius: 9px; background: var(--page); color: var(--muted); font-size: 10px; line-height: 1.8; }
-.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: rgba(24,32,49,.42); }
-.content-detail-modal { position: relative; width: min(100%, 470px); padding: 25px; border-radius: 16px; background: var(--surface); box-shadow: 0 20px 60px rgba(20,30,55,.22); }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 2.5vw, 24px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(24,32,49,.42);
+}
+.content-detail-modal {
+  position: relative;
+  width: min(100%, 760px);
+  min-width: 0;
+  max-height: min(900px, calc(100vh - 32px));
+  max-height: min(900px, calc(100dvh - 32px));
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 28px);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(20,30,55,.22);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
 .modal-close { position: absolute; top: 12px; left: 14px; border: 0; background: transparent; color: var(--muted); font-size: 25px; }
 .content-detail-modal .eyebrow { margin-top: 14px; }
 .content-detail-modal h2 { margin: 5px 0 18px; font-size: 17px; }
@@ -211,9 +237,33 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .content-detail-modal dl div { padding: 10px; border-radius: 9px; background: var(--page); }
 .content-detail-modal dt { color: var(--muted); font-size: 9px; }
 .content-detail-modal dd { margin: 4px 0 0; color: var(--text); font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
-.content-detail-modal p { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.content-detail-modal p { color: var(--muted); font-size: clamp(11px, 1.6vw, 13px); line-height: 1.9; overflow-wrap: anywhere; }
+.content-preview { min-width: 0; max-width: 100%; font-size: clamp(11px, 1.6vw, 13px); line-height: 1.85; overflow-wrap: anywhere; }
+.content-preview article { min-width: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.content-preview article:first-child { border-top: 0; }
+.content-preview h3 { margin: 0 0 8px; font-size: clamp(13px, 2vw, 15px); line-height: 1.6; overflow-wrap: anywhere; }
+.content-preview ol, .content-preview ul { padding-inline-start: 22px; }
+.content-preview li { margin: 5px 0; overflow-wrap: anywhere; }
+.content-preview-table { width: 100%; max-width: 100%; margin: 10px 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.content-preview-table table { width: 100%; min-width: 360px; border-collapse: collapse; font-size: 11px; }
+.content-preview-table th, .content-preview-table td { padding: 8px 10px; border: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.content-preview-table th { background: var(--page); font-weight: 700; }
 .content-list.compact .content-row { padding-top: 6px; padding-bottom: 6px; }
-@media (max-width: 600px) { .content-page-intro { align-items: flex-start; gap: 10px; flex-direction: column; } .standalone-panel { padding: 15px; } .content-detail-modal { padding: 22px 17px; } }
+@media (max-width: 600px) {
+  .content-page-intro { align-items: flex-start; gap: 10px; flex-direction: column; }
+  .standalone-panel { padding: 15px; }
+  .modal-backdrop { padding: 8px; place-items: stretch center; }
+  .content-detail-modal {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    align-self: center;
+    padding: 20px 15px;
+    border-radius: 13px;
+  }
+  .content-detail-modal dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content-detail-modal dd { overflow-wrap: anywhere; }
+}
 
 
 /* Firebase Google sign-in */

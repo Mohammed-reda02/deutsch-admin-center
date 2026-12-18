@@ -236,3 +236,35 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .auth-input { width: 100%; min-height: 46px; margin: 8px 0 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; background: var(--page); color: var(--text); direction: ltr; text-align: left; }
 .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .google-signin-button:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* Content draft management */
+.drafts-panel { padding-bottom: 0; }
+.draft-list { margin-top: 8px; }
+.draft-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.draft-card-main { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+.draft-card .content-name small { line-height: 1.7; }
+.draft-card .content-name p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.draft-card-actions { display: flex; align-items: center; gap: 12px; }
+.draft-status { padding: 4px 8px; border-radius: 20px; background: var(--primary-soft); color: var(--primary); font-size: 9px; white-space: nowrap; }
+.draft-card-actions .row-action { padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; font-size: 10px; }
+.draft-card-actions .row-action:disabled { opacity: .45; cursor: not-allowed; }
+.draft-error { display: grid; justify-items: center; gap: 10px; }
+.draft-editor-modal { width: min(100%, 650px); max-height: min(90vh, 820px); overflow-y: auto; }
+.draft-editor-modal h2 { margin-bottom: 16px; }
+.draft-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.draft-form-grid label, .draft-field { display: grid; gap: 6px; margin: 0 0 13px; color: var(--muted); font-size: 10px; font-weight: 700; }
+.draft-form-grid select, .draft-field input, .draft-field textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; background: var(--page); color: var(--text); font: inherit; font-size: 11px; outline: none; }
+.draft-form-grid select, .draft-field input { min-height: 40px; }
+.draft-field textarea { resize: vertical; min-height: 180px; direction: ltr; text-align: left; font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+.draft-form-grid select:focus, .draft-field input:focus, .draft-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.draft-help { margin: 2px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.draft-editor-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 15px; }
+.draft-editor-actions .primary-button { align-self: auto; }
+.draft-editor-actions button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .draft-card { align-items: flex-start; flex-direction: column; }
+  .draft-card-actions { width: 100%; justify-content: flex-end; }
+  .draft-form-grid { grid-template-columns: 1fr; gap: 0; }
+  .draft-editor-modal { padding: 22px 17px; }
+}

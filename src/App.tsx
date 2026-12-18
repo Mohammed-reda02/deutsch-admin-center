@@ -553,14 +553,14 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                         </div>
                       </div>
                       <div className="draft-card-actions">
-                        <span className="draft-status">{draft.status === "draft" ? "مسودة" : draft.status}</span>
+                        <span className="draft-status">{draft.status === "draft" ? "مسودة" : draft.status === "published" ? "تم النشر" : draft.status === "publishing" ? "جارٍ النشر" : draft.status}</span>
                         <button className="row-action" disabled={draft.status !== "draft"} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
                         {draft.status === "draft" && <button className="primary-button" disabled={Boolean(publishingDraftId)} onClick={() => void publishDraft(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "نشر"}</button>}
                       </div>
                     </article>
                   )) : <div className="empty-state">مفيش مسودات محفوظة للمشروع ده لسه.</div>}
               </div>
-              <div className="panel-footer"><span>المعروض حتى 50 مسودة حديثة</span><span>الحفظ لا ينشر التغييرات</span></div>
+              <div className="panel-footer"><span>المعروض حتى 50 مسودة حديثة</span><span>الحفظ لا ينشر تلقائيًا</span></div>
             </section>
           </>}
           {activePage === "activity" && <>

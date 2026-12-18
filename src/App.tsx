@@ -49,16 +49,6 @@ const projects: Project[] = [
   { id: "B1", name: "Deutsch Spektrum B1", level: "مستوى متوسط", description: "تطوير الفهم والتعبير والاستعداد للمستوى B1.", lessons: 12, quizzes: 9, shortcuts: 52, color: "amber", initials: "B1" },
 ];
 
-const sampleContent = [
-  { id: "lesson-01", title: "Kapitel 1 — Guten Tag!", type: "lessons" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "quiz-01", title: "اختبار المفردات — Kapitel 1", type: "quizzes" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "shortcut-01", title: "Personalpronomen", type: "shortcuts" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "lesson-02", title: "Kapitel 2 — Freunde", type: "lessons" as const, project: "A2", updated: "بيانات تجريبية" },
-  { id: "quiz-02", title: "Grammatik — Kapitel 2", type: "quizzes" as const, project: "A2", updated: "بيانات تجريبية" },
-  { id: "lesson-03", title: "Kapitel 1 — Beziehungen", type: "lessons" as const, project: "B1", updated: "بيانات تجريبية" },
-  { id: "shortcut-02", title: "Nebensätze mit weil", type: "shortcuts" as const, project: "B1", updated: "بيانات تجريبية" },
-];
-
 const contentLabels: Record<ContentType, string> = {
   all: "كل المحتوى",
   lessons: "الدروس",
@@ -429,7 +419,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <section className="content-panel">
             <div className="panel-heading">
               <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
-              <span className="demo-badge">بيانات تجريبية</span>
+              <span className="demo-badge">مصدر مباشر · v2</span>
             </div>
             <div className="content-toolbar">
               <div className="filter-tabs" role="group" aria-label="نوع المحتوى">

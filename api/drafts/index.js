@@ -65,8 +65,8 @@ export default async function handler(req, res) {
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  if (!["GET", "POST", "PATCH"].includes(req.method)) {
-    res.setHeader("Allow", "GET, POST, PATCH");
+  if (!["GET", "POST", "PATCH", "DELETE"].includes(req.method)) {
+    res.setHeader("Allow", "GET, POST, PATCH, DELETE");
     return sendError(res, 405, "method_not_allowed");
   }
 
@@ -111,6 +111,26 @@ export default async function handler(req, res) {
         drafts: snapshot.docs.map(serializeDraft),
         count: snapshot.size,
       });
+    }
+
+    if (req.method === "DELETE") {
+      const id = typeof req.body?.id === "string" ? req.body.id.trim() : "";
+      if (!id || id.length > 128 || id.includes("/")) {
+        return sendError(res, 400, "invalid_draft_id");
+      }
+
+      const draftRef = drafts.doc(id);
+      const deleted = await db.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(draftRef);
+        if (!snapshot.exists) return "not_found";
+        if (snapshot.data()?.status !== "draft") return "not_deletable";
+        transaction.delete(draftRef);
+        return "deleted";
+      });
+
+      if (deleted === "not_found") return sendError(res, 404, "draft_not_found");
+      if (deleted === "not_deletable") return sendError(res, 409, "draft_not_deletable");
+      return res.status(200).json({ success: true, id });
     }
 
     if (!isPlainBody(req.body)) {

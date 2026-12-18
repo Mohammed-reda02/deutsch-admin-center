@@ -44,6 +44,7 @@ function serializeDraft(snapshot) {
     id: snapshot.id,
     project: data.project,
     contentType: data.contentType,
+    targetId: data.targetId ?? "k1",
     title: data.title,
     reason: data.reason ?? "",
     payload: data.payload,
@@ -117,7 +118,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST") {
-      const allowedKeys = new Set(["project", "contentType", "title", "reason", "payload"]);
+      const allowedKeys = new Set(["project", "contentType", "targetId", "title", "reason", "payload"]);
       if (Object.keys(req.body).some((key) => !allowedKeys.has(key))) {
         return sendError(res, 400, "unsupported_draft_field");
       }
@@ -126,6 +127,9 @@ export default async function handler(req, res) {
         ? req.body.project.toUpperCase()
         : "";
       const contentType = req.body.contentType;
+      const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
+      const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
+      const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
       const title = normalizeText(req.body.title, 160);
       const reason = req.body.reason === undefined
         ? ""
@@ -135,6 +139,7 @@ export default async function handler(req, res) {
 
       if (!PROJECTS.has(project)) return sendError(res, 400, "invalid_project");
       if (!CONTENT_TYPES.has(contentType)) return sendError(res, 400, "invalid_content_type");
+      if (!validTarget) return sendError(res, 400, "invalid_target_id");
       if (!title) return sendError(res, 400, "invalid_title");
       if (reason === null) return sendError(res, 400, "invalid_reason");
       if (!validatePayload(req.body.payload)) {
@@ -145,6 +150,7 @@ export default async function handler(req, res) {
       await draftRef.create({
         project,
         contentType,
+        targetId,
         title,
         reason,
         payload: req.body.payload,
@@ -159,7 +165,7 @@ export default async function handler(req, res) {
       return res.status(201).json({ draft: serializeDraft(saved) });
     }
 
-    const allowedKeys = new Set(["id", "title", "reason", "payload"]);
+    const allowedKeys = new Set(["id", "targetId", "title", "reason", "payload"]);
     if (Object.keys(req.body).some((key) => !allowedKeys.has(key))) {
       return sendError(res, 400, "unsupported_draft_field");
     }
@@ -170,6 +176,14 @@ export default async function handler(req, res) {
     }
 
     const updates = {};
+    if (Object.hasOwn(req.body, "targetId")) {
+      const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
+      const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
+      const contentType = (await drafts.doc(id).get()).data()?.contentType;
+      const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
+      if (!validTarget) return sendError(res, 400, "invalid_target_id");
+      updates.targetId = targetId;
+    }
     if (Object.hasOwn(req.body, "title")) {
       const title = normalizeText(req.body.title, 160);
       if (!title) return sendError(res, 400, "invalid_title");

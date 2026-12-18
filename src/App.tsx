@@ -23,6 +23,7 @@ type DraftRecord = {
   id: string;
   project: ProjectId;
   contentType: DraftContentType;
+  targetId: string;
   title: string;
   reason: string;
   payload: Record<string, unknown> | unknown[];
@@ -124,10 +125,13 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [draftEditorOpen, setDraftEditorOpen] = useState(false);
   const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
   const [draftSaving, setDraftSaving] = useState(false);
+  const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState("");
   const [draftFormError, setDraftFormError] = useState("");
   const [draftForm, setDraftForm] = useState({
     project: "A1" as ProjectId,
     contentType: "lessons" as DraftContentType,
+    targetId: "k1",
     title: "",
     reason: "",
     payloadText: "{}",
@@ -243,7 +247,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
   function openNewDraft() {
     setDraftEditingId(null);
-    setDraftForm({ project: activeProject, contentType: "lessons", title: "", reason: "", payloadText: "{}" });
+    setDraftForm({ project: activeProject, contentType: "lessons", targetId: "k1", title: "", reason: "", payloadText: "{}" });
     setDraftFormError("");
     setDraftEditorOpen(true);
   }
@@ -253,6 +257,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     setDraftForm({
       project: draft.project,
       contentType: draft.contentType,
+      targetId: draft.targetId || "k1",
       title: draft.title,
       reason: draft.reason || "",
       payloadText: JSON.stringify(draft.payload, null, 2),
@@ -287,13 +292,14 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           Accept: "application/json",
         },
         body: JSON.stringify(isEditing
-          ? { id: draftEditingId, title: draftForm.title, reason: draftForm.reason, payload }
-          : { project: draftForm.project, contentType: draftForm.contentType, title: draftForm.title, reason: draftForm.reason, payload }),
+          ? { id: draftEditingId, targetId: draftForm.targetId, title: draftForm.title, reason: draftForm.reason, payload }
+          : { project: draftForm.project, contentType: draftForm.contentType, targetId: draftForm.targetId, title: draftForm.title, reason: draftForm.reason, payload }),
       });
       const result = await response.json().catch(() => null) as { draft?: DraftRecord; error?: string } | null;
       if (!response.ok || !result?.draft) {
         const messages: Record<string, string> = {
           invalid_title: "اكتب عنوانًا صحيحًا (حتى 160 حرفًا).",
+          invalid_target_id: "معرّف العنصر غير صحيح. استخدم k1 إلى k12، أو general للشورتكات العامة.",
           invalid_reason: "سبب التعديل أطول من المسموح.",
           invalid_or_oversized_payload: "المحتوى غير صالح أو أكبر من الحد المسموح (1MB).",
           draft_not_editable: "المسودة لم تعد قابلة للتعديل.",
@@ -309,6 +315,45 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       setDraftSaving(false);
     }
   }
+  async function publishDraft(draft: DraftRecord) {
+    if (draft.status !== "draft" || publishingDraftId) return;
+    const targetLabel = `${draft.project} / ${draft.contentType} / ${draft.targetId}`;
+    if (!window.confirm(`هتنشر المسودة دي مباشرة على فرع website-url؟\\n\\n${targetLabel}\\n\\nالتغيير هيعدّل ملف JSON الأصلي في GitHub.`)) return;
+
+    setPublishError("");
+    setPublishingDraftId(draft.id);
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/content/publish", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ id: draft.id }),
+      });
+      const result = await response.json().catch(() => null) as { success?: boolean; error?: string; commitSha?: string } | null;
+      if (!response.ok || result?.success !== true) {
+        const messages: Record<string, string> = {
+          github_token_not_configured: "مفتاح GitHub السري غير مضاف في إعدادات Vercel Preview.",
+          github_token_or_permission_error: "مفتاح GitHub غير صالح أو لا يملك صلاحية Contents للريبو المطلوب.",
+          target_content_not_found: "العنصر المستهدف غير موجود في ملف المحتوى الحالي.",
+          invalid_lesson_payload: "بيانات الدرس غير مطابقة للهيكل المطلوب أو أن id لا يطابق المعرّف المستهدف.",
+          invalid_quiz_payload: "بيانات الاختبار غير صحيحة. راجع الأسئلة والاختيارات والإجابة الصحيحة.",
+          invalid_shortcuts_payload: "بيانات الشورتكات غير صحيحة. كل عنصر لازم يحتوي title و type.",
+          draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
+        };
+        throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);
+      }
+      setDrafts((current) => current.map((item) => item.id === draft.id ? { ...item, status: "published" } : item));
+    } catch (error) {
+      setPublishError(error instanceof Error ? error.message : "تعذر نشر المسودة.");
+    } finally {
+      setPublishingDraftId(null);
+    }
+  }
+
   const filteredContent = useMemo(() => contentItems.filter((item) =>
     (contentType === "all" || item.type === contentType) &&
     item.title.toLowerCase().includes(query.toLowerCase())
@@ -478,12 +523,12 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </>}
           {activePage === "drafts" && <>
             <section className="content-page-intro">
-              <div><h2>مسودات المحتوى</h2><p>احفظ تغييراتك هنا للمراجعة قبل أي نشر. لا يتم تعديل مستودعات الطلاب من هذه الصفحة.</p></div>
+              <div><h2>مسودات المحتوى</h2><p>احفظ التغييرات كمسودات، ثم انشر العنصر المحدد إلى ملف JSON في فرع website-url عند الحاجة.</p></div>
               <span className="demo-badge">حفظ خاص · Firestore</span>
             </section>
             <section className="content-panel drafts-panel">
               <div className="panel-heading">
-                <div><h2>المسودات المحفوظة</h2><p>المسودات لا تؤثر على المحتوى المنشور.</p></div>
+                <div><h2>المسودات المحفوظة</h2><p>المسودة لا تؤثر على المحتوى المنشور إلا بعد الضغط على نشر وتأكيد العملية.</p></div>
                 <button className="primary-button" onClick={openNewDraft}><Icon name="plus" size={16}/>مسودة جديدة</button>
               </div>
               <div className="content-toolbar">
@@ -493,6 +538,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </div>
                 <button className="text-button" onClick={() => setActivePage("content")}>عرض المحتوى المنشور <Icon name="arrow" size={15}/></button>
               </div>
+              {publishError && <div className="auth-error" role="alert">{publishError}</div>}
               <div className="draft-list">
                 {draftsLoading ? <div className="empty-state">جارٍ تحميل المسودات...</div>
                   : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => setDraftReload((value) => value + 1)}>إعادة المحاولة</button></div>
@@ -502,13 +548,14 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                         <span className={`content-type-icon ${draft.contentType}`}>{draft.contentType === "lessons" ? "▤" : draft.contentType === "quizzes" ? "✓" : "⌘"}</span>
                         <div className="content-name">
                           <strong>{draft.title}</strong>
-                          <small>{draft.project} · {contentLabels[draft.contentType]} · {draft.updatedAt ? new Date(draft.updatedAt).toLocaleString("ar-EG") : "وقت الحفظ غير متاح"}</small>
+                          <small>{draft.project} · {contentLabels[draft.contentType]} · الهدف: {draft.targetId || "k1"} · {draft.updatedAt ? new Date(draft.updatedAt).toLocaleString("ar-EG") : "وقت الحفظ غير متاح"}</small>
                           {draft.reason && <p>{draft.reason}</p>}
                         </div>
                       </div>
                       <div className="draft-card-actions">
                         <span className="draft-status">{draft.status === "draft" ? "مسودة" : draft.status}</span>
                         <button className="row-action" disabled={draft.status !== "draft"} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
+                        {draft.status === "draft" && <button className="primary-button" disabled={Boolean(publishingDraftId)} onClick={() => void publishDraft(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "نشر"}</button>}
                       </div>
                     </article>
                   )) : <div className="empty-state">مفيش مسودات محفوظة للمشروع ده لسه.</div>}
@@ -539,6 +586,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                   </select>
                 </label>
               </div>
+              <label className="draft-field">معرّف العنصر المستهدف
+                <input dir="ltr" value={draftForm.targetId} maxLength={7} onChange={(event) => setDraftForm((current) => ({ ...current, targetId: event.target.value.trim() }))} placeholder="k1 أو general للشورتكات" />
+              </label>
               <label className="draft-field">عنوان المسودة
                 <input value={draftForm.title} maxLength={160} onChange={(event) => setDraftForm((current) => ({ ...current, title: event.target.value }))} placeholder="اكتب عنوانًا واضحًا للمسودة" />
               </label>
@@ -548,7 +598,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="draft-field">بيانات المحتوى بصيغة JSON
                 <textarea dir="ltr" spellCheck={false} value={draftForm.payloadText} onChange={(event) => setDraftForm((current) => ({ ...current, payloadText: event.target.value }))} rows={10} />
               </label>
-              <p className="draft-help">يُحفظ المحتوى كمسودة فقط (حتى 1MB). تأكد من صحة JSON. النشر غير متاح في هذه المرحلة.</p>
+              <p className="draft-help">الدرس والاختبار: استخدم k1 إلى k12. الشورتكات: استخدم general أو k1 إلى k12. النشر يحدّث العنصر المحدد فقط في ملف JSON على website-url.</p>
               {draftFormError && <div className="auth-error">{draftFormError}</div>}
               <div className="draft-editor-actions">
                 <button className="auth-signout-button" disabled={draftSaving} onClick={() => setDraftEditorOpen(false)}>إلغاء</button>

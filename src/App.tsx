@@ -262,7 +262,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <div className="stat-card">
               <div className="stat-top"><span>الشورتكات</span><span className="stat-icon green">⌘</span></div>
               <div className="stat-value">{allProjectsReady ? totals.shortcuts : "—"} <small>عنصرًا</small></div>
-              <div className="stat-foot">{allProjectsReady ? "إجمالي المجموعات من GitHub · main" : "بانتظار تحميل بيانات المشاريع"}</div>
+              <div className="stat-foot">{allProjectsReady ? "إجمالي عناصر الشورتكات من GitHub · main" : "بانتظار تحميل بيانات المشاريع"}</div>
             </div>
           </section>
 
@@ -276,7 +276,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <article key={project.id} className={`project-card ${activeProject === project.id ? "focused" : ""}`}>
                 <div className="project-card-head">
                   <span className={`project-logo ${project.color}`}>{project.initials}</span>
-                  <span className="connection-state"><i/> {summaryStatus[project.id] === "ready" ? "متصل" : summaryStatus[project.id] === "loading" ? "جارٍ التحميل" : "تعذر الاتصال"}</span>
+                  <span className="connection-state">{summaryStatus[project.id] === "ready" && <i/>}{summaryStatus[project.id] === "ready" ? "متصل" : summaryStatus[project.id] === "loading" ? "جارٍ التحميل" : "تعذر الاتصال"}</span>
                 </div>
                 <div className="project-title"><h3>{project.name}</h3><span>{project.level}</span></div>
                 <p className="project-description">{project.description}</p>

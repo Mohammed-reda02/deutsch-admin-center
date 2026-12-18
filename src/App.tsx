@@ -18,6 +18,9 @@ type ServerVerification =
 type ProjectId = "A1" | "A2" | "B1";
 type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
 type DraftContentType = Exclude<ContentType, "all">;
+type ContentItem = { id: string; title: string; type: Exclude<ContentType, "all">; project: ProjectId; updated: string };
+type ProjectContentSummary = { project: ProjectId; repository: string; branch: string; fetchedAt: string; content: { lessons: { count: number; items: Array<{ id: string; title: string; titleAr: string | null }> }; quizzes: { count: number; chapters: Array<{ chapter: string; count: number }> }; shortcuts: { count: number; groups: Array<{ group: string; count: number }> } } };
+
 type DraftRecord = {
   id: string;
   project: ProjectId;
@@ -46,16 +49,6 @@ const projects: Project[] = [
   { id: "A1", name: "Spektrum Deutsch A1", level: "مستوى مبتدئ", description: "أساسيات اللغة الألمانية وبناء القواعد الأولى.", lessons: 12, quizzes: 8, shortcuts: 34, color: "mint", initials: "A1" },
   { id: "A2", name: "Spektrum Deutsch A2", level: "مستوى ما قبل المتوسط", description: "توسيع المفردات والتراكيب والتواصل اليومي.", lessons: 10, quizzes: 10, shortcuts: 46, color: "violet", initials: "A2" },
   { id: "B1", name: "Deutsch Spektrum B1", level: "مستوى متوسط", description: "تطوير الفهم والتعبير والاستعداد للمستوى B1.", lessons: 12, quizzes: 9, shortcuts: 52, color: "amber", initials: "B1" },
-];
-
-const sampleContent = [
-  { id: "lesson-01", title: "Kapitel 1 — Guten Tag!", type: "lessons" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "quiz-01", title: "اختبار المفردات — Kapitel 1", type: "quizzes" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "shortcut-01", title: "Personalpronomen", type: "shortcuts" as const, project: "A1", updated: "بيانات تجريبية" },
-  { id: "lesson-02", title: "Kapitel 2 — Freunde", type: "lessons" as const, project: "A2", updated: "بيانات تجريبية" },
-  { id: "quiz-02", title: "Grammatik — Kapitel 2", type: "quizzes" as const, project: "A2", updated: "بيانات تجريبية" },
-  { id: "lesson-03", title: "Kapitel 1 — Beziehungen", type: "lessons" as const, project: "B1", updated: "بيانات تجريبية" },
-  { id: "shortcut-02", title: "Nebensätze mit weil", type: "shortcuts" as const, project: "B1", updated: "بيانات تجريبية" },
 ];
 
 const contentLabels: Record<ContentType, string> = {
@@ -88,10 +81,14 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [contentType, setContentType] = useState<ContentType>("all");
   const [query, setQuery] = useState("");
   const [activePage, setActivePage] = useState("overview");
-  const [selectedContent, setSelectedContent] = useState<(typeof sampleContent)[number] | null>(null);
+  const [selectedContent, setSelectedContent] = useState<ContentItem | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem("dca-notifications") !== "off");
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
+  const [projectSummaries, setProjectSummaries] = useState<Partial<Record<ProjectId, ProjectContentSummary>>>({});
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState("");
+  const [summaryReload, setSummaryReload] = useState(0);
   const [drafts, setDrafts] = useState<DraftRecord[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [draftReload, setDraftReload] = useState(0);
@@ -108,6 +105,35 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     reason: "",
     payloadText: "{}",
   });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setSummaryLoading(true);
+    setSummaryError("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const entries = await Promise.all(projects.map(async (project) => {
+          const response = await fetch(`/api/content/summary?project=${project.id}`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          const data = await response.json().catch(() => null) as ProjectContentSummary | { error?: string } | null;
+          if (!response.ok || !data || !("content" in data)) {
+            throw new Error(data && "error" in data ? data.error || `تعذر تحميل ${project.id}` : `تعذر تحميل ${project.id}`);
+          }
+          return [project.id, data] as const;
+        }));
+        if (!controller.signal.aborted) setProjectSummaries(Object.fromEntries(entries));
+      } catch (error) {
+        if (!controller.signal.aborted) setSummaryError(error instanceof Error ? error.message : "تعذر تحميل المحتوى.");
+      } finally {
+        if (!controller.signal.aborted) setSummaryLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [user, summaryReload]);
 
   useEffect(() => {
     if (activePage !== "drafts") return;
@@ -211,11 +237,23 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       setDraftSaving(false);
     }
   }
-  const filteredContent = useMemo(() => sampleContent.filter((item) =>
-    item.project === activeProject &&
-    (contentType === "all" || item.type === contentType) &&
-    item.title.toLowerCase().includes(query.toLowerCase())
-  ), [activeProject, contentType, query]);
+  const selectedSummary = projectSummaries[activeProject];
+  const filteredContent = useMemo<ContentItem[]>(() => {
+    if (!selectedSummary) return [];
+    const items: ContentItem[] = [
+      ...selectedSummary.content.lessons.items.map((item) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "من GitHub" })),
+      ...selectedSummary.content.quizzes.chapters.map((item) => ({ id: `quiz-${item.chapter}`, title: `${item.chapter} — ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "ملخص من GitHub" })),
+      ...selectedSummary.content.shortcuts.groups.map((item) => ({ id: `shortcut-${item.group}`, title: `${item.group} — ${item.count} عنصر`, type: "shortcuts" as const, project: activeProject, updated: "ملخص من GitHub" })),
+    ];
+    return items.filter((item) => (contentType === "all" || item.type === contentType) && item.title.toLowerCase().includes(query.toLowerCase()));
+  }, [selectedSummary, activeProject, contentType, query]);
+  const totals = projects.reduce((total, project) => {
+    const summary = projectSummaries[project.id];
+    total.lessons += summary?.content.lessons.count ?? 0;
+    total.quizzes += summary?.content.quizzes.count ?? 0;
+    total.shortcuts += summary?.content.shortcuts.count ?? 0;
+    return total;
+  }, { lessons: 0, quizzes: 0, shortcuts: 0 });
 
   return (
     <div className="app-shell">
@@ -286,18 +324,18 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>إجمالي الدروس</span><span className="stat-icon purple"><Icon name="book"/></span></div>
-              <div className="stat-value">34 <small>درسًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{summaryLoading ? "…" : totals.lessons} <small>درسًا</small></div>
+              <div className="stat-foot">مصدر البيانات: GitHub</div>
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>الاختبارات</span><span className="stat-icon orange">✓</span></div>
-              <div className="stat-value">27 <small>اختبارًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{summaryLoading ? "…" : totals.quizzes} <small>سؤالًا</small></div>
+              <div className="stat-foot">مصدر البيانات: GitHub</div>
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>الشورتكات</span><span className="stat-icon green">⌘</span></div>
-              <div className="stat-value">132 <small>عنصرًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{summaryLoading ? "…" : totals.shortcuts} <small>عنصرًا</small></div>
+              <div className="stat-foot">مصدر البيانات: GitHub</div>
             </div>
           </section>
 
@@ -316,9 +354,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 <div className="project-title"><h3>{project.name}</h3><span>{project.level}</span></div>
                 <p className="project-description">{project.description}</p>
                 <div className="project-metrics">
-                  <div><strong>{project.lessons}</strong><span>دروس</span></div>
-                  <div><strong>{project.quizzes}</strong><span>اختبارات</span></div>
-                  <div><strong>{project.shortcuts}</strong><span>شورتكات</span></div>
+                  <div><strong>{projectSummaries[project.id]?.content.lessons.count ?? (summaryLoading ? "…" : "—")}</strong><span>دروس</span></div>
+                  <div><strong>{projectSummaries[project.id]?.content.quizzes.count ?? (summaryLoading ? "…" : "—")}</strong><span>أسئلة</span></div>
+                  <div><strong>{projectSummaries[project.id]?.content.shortcuts.count ?? (summaryLoading ? "…" : "—")}</strong><span>اختصارات</span></div>
                 </div>
                 <button className="project-open" onClick={() => { setActiveProject(project.id); setActivePage("content"); }}>فتح المشروع <Icon name="arrow" size={17}/></button>
               </article>
@@ -337,7 +375,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="search-box"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في المحتوى..." /></label>
             </div>
             <div className={compactView ? "content-list compact" : "content-list"}>
-              {filteredContent.length ? filteredContent.map((item) => (
+              {summaryLoading ? <div className="empty-state">جارٍ تحميل المحتوى من GitHub...</div> : summaryError ? <div className="empty-state draft-error">{summaryError}<button className="text-button" onClick={() => setSummaryReload((value) => value + 1)}>إعادة المحاولة</button></div> : filteredContent.length ? filteredContent.map((item) => (
                 <div className="content-row" key={item.id}>
                   <span className={`content-type-icon ${item.type}`}>{item.type === "lessons" ? "▤" : item.type === "quizzes" ? "✓" : "⌘"}</span>
                   <div className="content-name"><strong>{item.title}</strong><small>{item.id} · {item.updated}</small></div>
@@ -346,13 +384,13 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </div>
               )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
             </div>
-            <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
+            <div className="panel-footer"><span>{selectedSummary ? `المصدر: ${selectedSummary.repository} · ${selectedSummary.branch}` : "بيانات المشروع غير متاحة"}</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
           </section>
 
 
           </>}
           {activePage === "content" && <>
-          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>اختار مشروعًا من القائمة الجانبية لتغيير المحتوى المعروض.</p></div><span className="demo-badge">بيانات تجريبية</span></section>
+          <section className="content-page-intro"><div><h2>المشروع المحدد: {selectedProject.name}</h2><p>المحتوى المعروض يُقرأ مباشرة من مستودع المشروع دون إجراء أي تعديل عليه.</p></div><span className="demo-badge">بيانات تجريبية</span></section>
           <section className="content-panel">
             <div className="panel-heading">
               <div><h2>{activePage === "content" ? `محتوى ${selectedProject.id}` : "المحتوى الأخير"}</h2><p>{activePage === "content" ? "استعرض العناصر وافتح أي عنصر لعرض تفاصيله." : `نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
@@ -459,7 +497,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
             </section>
           </div>}
-          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">تفاصيل عنصر تجريبي</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>بيانات توضيحية فقط</dd></div></dl><p>تفاصيل المحتوى الفعلية ومعاينته وتحريره ستتوفر بعد ربط مستودع المشروع بالـBackend.</p><button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
+          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">ملخص عنصر من مستودع GitHub</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>قراءة فقط</dd></div></dl><p>تفاصيل المحتوى الفعلية ومعاينته وتحريره ستتوفر بعد ربط مستودع المشروع بالـBackend.</p><button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>
       </main>

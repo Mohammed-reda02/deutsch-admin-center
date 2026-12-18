@@ -1,0 +1,213 @@
+import { FieldValue } from "firebase-admin/firestore";
+import { requireOwner } from "../../server/owner-auth.js";
+import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
+
+const PROJECTS = new Set(["A1", "A2", "B1"]);
+const CONTENT_TYPES = new Set(["lessons", "quizzes", "shortcuts"]);
+const MAX_PAYLOAD_BYTES = 1_000_000;
+const MAX_LIST_LIMIT = 50;
+
+function sendError(res, status, error) {
+  return res.status(status).json({ error });
+}
+
+function normalizeText(value, maxLength) {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim();
+  if (!normalized || normalized.length > maxLength) return null;
+  return normalized;
+}
+
+function validatePayload(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  if (!Array.isArray(payload) && Object.getPrototypeOf(payload) !== Object.prototype) {
+    return false;
+  }
+
+  try {
+    const serialized = JSON.stringify(payload);
+    return typeof serialized === "string" &&
+      Buffer.byteLength(serialized, "utf8") <= MAX_PAYLOAD_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+function serializeDraft(snapshot) {
+  const data = snapshot.data();
+  const iso = (value) =>
+    value && typeof value.toDate === "function"
+      ? value.toDate().toISOString()
+      : null;
+
+  return {
+    id: snapshot.id,
+    project: data.project,
+    contentType: data.contentType,
+    title: data.title,
+    reason: data.reason ?? "",
+    payload: data.payload,
+    status: data.status,
+    createdBy: data.createdBy,
+    updatedBy: data.updatedBy,
+    createdAt: iso(data.createdAt),
+    updatedAt: iso(data.updatedAt),
+  };
+}
+
+function isPlainBody(body) {
+  return body !== null && typeof body === "object" && !Array.isArray(body);
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Vary", "Authorization");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (!["GET", "POST", "PATCH"].includes(req.method)) {
+    res.setHeader("Allow", "GET, POST, PATCH");
+    return sendError(res, 405, "method_not_allowed");
+  }
+
+  let owner;
+  try {
+    owner = await requireOwner(req);
+  } catch (error) {
+    const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
+    if (status >= 500) {
+      console.error("Draft authorization unavailable", error?.message ?? "unknown_error");
+    }
+    return sendError(
+      res,
+      status,
+      status >= 500 ? "authorization_unavailable" : error.message,
+    );
+  }
+
+  try {
+    const db = getFirebaseAdminFirestore();
+    const drafts = db.collection("contentDrafts");
+
+    if (req.method === "GET") {
+      const id = typeof req.query?.id === "string" ? req.query.id.trim() : "";
+
+      if (id) {
+        if (id.length > 128 || id.includes("/")) {
+          return sendError(res, 400, "invalid_draft_id");
+        }
+        const snapshot = await drafts.doc(id).get();
+        if (!snapshot.exists) return sendError(res, 404, "draft_not_found");
+        return res.status(200).json({ draft: serializeDraft(snapshot) });
+      }
+
+      const requestedLimit = Number.parseInt(String(req.query?.limit ?? "30"), 10);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(Math.max(requestedLimit, 1), MAX_LIST_LIMIT)
+        : 30;
+      const snapshot = await drafts.orderBy("updatedAt", "desc").limit(limit).get();
+
+      return res.status(200).json({
+        drafts: snapshot.docs.map(serializeDraft),
+        count: snapshot.size,
+      });
+    }
+
+    if (!isPlainBody(req.body)) {
+      return sendError(res, 400, "invalid_request_body");
+    }
+
+    if (req.method === "POST") {
+      const allowedKeys = new Set(["project", "contentType", "title", "reason", "payload"]);
+      if (Object.keys(req.body).some((key) => !allowedKeys.has(key))) {
+        return sendError(res, 400, "unsupported_draft_field");
+      }
+
+      const project = typeof req.body.project === "string"
+        ? req.body.project.toUpperCase()
+        : "";
+      const contentType = req.body.contentType;
+      const title = normalizeText(req.body.title, 160);
+      const reason = req.body.reason === undefined
+        ? ""
+        : typeof req.body.reason === "string" && req.body.reason.length <= 1000
+          ? req.body.reason.trim()
+          : null;
+
+      if (!PROJECTS.has(project)) return sendError(res, 400, "invalid_project");
+      if (!CONTENT_TYPES.has(contentType)) return sendError(res, 400, "invalid_content_type");
+      if (!title) return sendError(res, 400, "invalid_title");
+      if (reason === null) return sendError(res, 400, "invalid_reason");
+      if (!validatePayload(req.body.payload)) {
+        return sendError(res, 400, "invalid_or_oversized_payload");
+      }
+
+      const draftRef = drafts.doc();
+      await draftRef.create({
+        project,
+        contentType,
+        title,
+        reason,
+        payload: req.body.payload,
+        status: "draft",
+        createdBy: owner.uid,
+        updatedBy: owner.uid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      const saved = await draftRef.get();
+      return res.status(201).json({ draft: serializeDraft(saved) });
+    }
+
+    const allowedKeys = new Set(["id", "title", "reason", "payload"]);
+    if (Object.keys(req.body).some((key) => !allowedKeys.has(key))) {
+      return sendError(res, 400, "unsupported_draft_field");
+    }
+
+    const id = typeof req.body.id === "string" ? req.body.id.trim() : "";
+    if (!id || id.length > 128 || id.includes("/")) {
+      return sendError(res, 400, "invalid_draft_id");
+    }
+
+    const updates = {};
+    if (Object.hasOwn(req.body, "title")) {
+      const title = normalizeText(req.body.title, 160);
+      if (!title) return sendError(res, 400, "invalid_title");
+      updates.title = title;
+    }
+    if (Object.hasOwn(req.body, "reason")) {
+      if (typeof req.body.reason !== "string" || req.body.reason.length > 1000) {
+        return sendError(res, 400, "invalid_reason");
+      }
+      updates.reason = req.body.reason.trim();
+    }
+    if (Object.hasOwn(req.body, "payload")) {
+      if (!validatePayload(req.body.payload)) {
+        return sendError(res, 400, "invalid_or_oversized_payload");
+      }
+      updates.payload = req.body.payload;
+    }
+    if (Object.keys(updates).length === 0) {
+      return sendError(res, 400, "no_editable_fields");
+    }
+
+    const draftRef = drafts.doc(id);
+    const existing = await draftRef.get();
+    if (!existing.exists) return sendError(res, 404, "draft_not_found");
+    if (existing.data()?.status !== "draft") {
+      return sendError(res, 409, "draft_not_editable");
+    }
+
+    await draftRef.update({
+      ...updates,
+      updatedBy: owner.uid,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const saved = await draftRef.get();
+    return res.status(200).json({ draft: serializeDraft(saved) });
+  } catch (error) {
+    console.error("Content draft operation failed", error?.message ?? "unknown_error");
+    return sendError(res, 503, "draft_service_unavailable");
+  }
+}

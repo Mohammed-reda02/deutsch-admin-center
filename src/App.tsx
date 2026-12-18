@@ -17,6 +17,18 @@ type ServerVerification =
 
 type ProjectId = "A1" | "A2" | "B1";
 type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
+type DraftContentType = Exclude<ContentType, "all">;
+type DraftRecord = {
+  id: string;
+  project: ProjectId;
+  contentType: DraftContentType;
+  title: string;
+  reason: string;
+  payload: Record<string, unknown> | unknown[];
+  status: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
 
 type Project = {
   id: ProjectId;
@@ -80,8 +92,124 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem("dca-notifications") !== "off");
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
+  const [drafts, setDrafts] = useState<DraftRecord[]>([]);
+  const [draftsLoading, setDraftsLoading] = useState(false);
+  const [draftsError, setDraftsError] = useState("");
+  const [draftFilter, setDraftFilter] = useState<ProjectId | "all">("all");
+  const [draftEditorOpen, setDraftEditorOpen] = useState(false);
+  const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const [draftFormError, setDraftFormError] = useState("");
+  const [draftForm, setDraftForm] = useState({
+    project: "A1" as ProjectId,
+    contentType: "lessons" as DraftContentType,
+    title: "",
+    reason: "",
+    payloadText: "{}",
+  });
+
+  useEffect(() => {
+    if (activePage !== "drafts") return;
+    const controller = new AbortController();
+    setDraftsLoading(true);
+    setDraftsError("");
+
+    void (async () => {
+      try {
+        const idToken = await user.getIdToken();
+        const response = await fetch("/api/drafts?limit=50", {
+          headers: { Authorization: `Bearer ${idToken}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null) as { drafts?: DraftRecord[]; error?: string } | null;
+        if (!response.ok || !Array.isArray(result?.drafts)) {
+          throw new Error(result?.error || "تعذر تحميل المسودات.");
+        }
+        if (!controller.signal.aborted) setDrafts(result.drafts);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setDraftsError(error instanceof Error ? error.message : "تعذر تحميل المسودات.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setDraftsLoading(false);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [activePage, user]);
 
   const selectedProject = projects.find((project) => project.id === activeProject)!;
+  const visibleDrafts = drafts.filter((draft) => draftFilter === "all" || draft.project === draftFilter);
+
+  function openNewDraft() {
+    setDraftEditingId(null);
+    setDraftForm({ project: activeProject, contentType: "lessons", title: "", reason: "", payloadText: "{}" });
+    setDraftFormError("");
+    setDraftEditorOpen(true);
+  }
+
+  function openDraftEditor(draft: DraftRecord) {
+    setDraftEditingId(draft.id);
+    setDraftForm({
+      project: draft.project,
+      contentType: draft.contentType,
+      title: draft.title,
+      reason: draft.reason || "",
+      payloadText: JSON.stringify(draft.payload, null, 2),
+    });
+    setDraftFormError("");
+    setDraftEditorOpen(true);
+  }
+
+  async function saveDraft() {
+    setDraftFormError("");
+    let payload: unknown;
+    try {
+      payload = JSON.parse(draftForm.payloadText);
+    } catch {
+      setDraftFormError("صيغة JSON غير صحيحة. راجع الأقواس والفواصل وعلامات التنصيص.");
+      return;
+    }
+    if (!payload || typeof payload !== "object") {
+      setDraftFormError("المحتوى لازم يكون JSON object أو array.");
+      return;
+    }
+
+    setDraftSaving(true);
+    try {
+      const idToken = await user.getIdToken();
+      const isEditing = Boolean(draftEditingId);
+      const response = await fetch("/api/drafts", {
+        method: isEditing ? "PATCH" : "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(isEditing
+          ? { id: draftEditingId, title: draftForm.title, reason: draftForm.reason, payload }
+          : { project: draftForm.project, contentType: draftForm.contentType, title: draftForm.title, reason: draftForm.reason, payload }),
+      });
+      const result = await response.json().catch(() => null) as { draft?: DraftRecord; error?: string } | null;
+      if (!response.ok || !result?.draft) {
+        const messages: Record<string, string> = {
+          invalid_title: "اكتب عنوانًا صحيحًا (حتى 160 حرفًا).",
+          invalid_reason: "سبب التعديل أطول من المسموح.",
+          invalid_or_oversized_payload: "المحتوى غير صالح أو أكبر من الحد المسموح (1MB).",
+          draft_not_editable: "المسودة لم تعد قابلة للتعديل.",
+          owner_access_required: "الحساب الحالي ليس لديه صلاحية المالك.",
+        };
+        throw new Error(messages[result?.error || ""] || "تعذر حفظ المسودة. حاول مرة أخرى.");
+      }
+      setDrafts((current) => [result.draft!, ...current.filter((item) => item.id !== result.draft!.id)]);
+      setDraftEditorOpen(false);
+    } catch (error) {
+      setDraftFormError(error instanceof Error ? error.message : "تعذر حفظ المسودة.");
+    } finally {
+      setDraftSaving(false);
+    }
+  }
   const filteredContent = useMemo(() => sampleContent.filter((item) =>
     item.project === activeProject &&
     (contentType === "all" || item.type === contentType) &&
@@ -100,6 +228,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <nav className="main-nav" aria-label="القائمة الرئيسية">
           <button className={activePage === "overview" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("overview")}><Icon name="grid"/>نظرة عامة</button>
           <button className={activePage === "content" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("content")}><Icon name="book"/>إدارة المحتوى</button>
+          <button className={activePage === "drafts" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("drafts")}><Icon name="plus"/>المسودات</button>
           <button className={activePage === "activity" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("activity")}><Icon name="chart"/>سجل النشاط</button>
         </nav>
 
@@ -126,7 +255,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
+          <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "المسودات" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
           <div className="topbar-actions">
             <span className="environment-pill"><i/>بيئة تجريبية</span>
             <div className="notification-wrap">
@@ -141,10 +270,10 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <section className="welcome-row">
             <div>
               <div className="eyebrow">DEUTSCH SPEKTRUM · ADMIN CENTER</div>
-              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "أهلاً بيك 👋"}</h1>
+              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "مسودات المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "أهلاً بيك 👋"}</h1>
               <p>{activePage === "overview" ? "كل مشاريعك التعليمية في مكان واحد. اختار مشروع وابدأ إدارة المحتوى." : "إدارة مركزية واضحة لمحتوى مشاريع Deutsch Spektrum."}</p>
             </div>
-            <button className="primary-button" onClick={() => setActivePage("content")}><Icon name="plus" size={18}/>استعراض المحتوى</button>
+            <button className="primary-button" onClick={() => activePage === "drafts" ? openNewDraft() : setActivePage("content")}><Icon name="plus" size={18}/>{activePage === "drafts" ? "إنشاء مسودة" : "استعراض المحتوى"}</button>
           </section>
 
                     {activePage === "overview" && <>
@@ -249,12 +378,86 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
 
           </>}
+          {activePage === "drafts" && <>
+            <section className="content-page-intro">
+              <div><h2>مسودات المحتوى</h2><p>احفظ تغييراتك هنا للمراجعة قبل أي نشر. لا يتم تعديل مستودعات الطلاب من هذه الصفحة.</p></div>
+              <span className="demo-badge">حفظ خاص · Firestore</span>
+            </section>
+            <section className="content-panel drafts-panel">
+              <div className="panel-heading">
+                <div><h2>المسودات المحفوظة</h2><p>المسودات لا تؤثر على المحتوى المنشور.</p></div>
+                <button className="primary-button" onClick={openNewDraft}><Icon name="plus" size={16}/>مسودة جديدة</button>
+              </div>
+              <div className="content-toolbar">
+                <div className="filter-tabs" role="group" aria-label="تصفية المسودات">
+                  <button className={draftFilter === "all" ? "filter-tab active" : "filter-tab"} onClick={() => setDraftFilter("all")}>كل المشاريع</button>
+                  {projects.map((project) => <button key={project.id} className={draftFilter === project.id ? "filter-tab active" : "filter-tab"} onClick={() => setDraftFilter(project.id)}>{project.id}</button>)}
+                </div>
+                <button className="text-button" onClick={() => setActivePage("content")}>عرض المحتوى المنشور <Icon name="arrow" size={15}/></button>
+              </div>
+              <div className="draft-list">
+                {draftsLoading ? <div className="empty-state">جارٍ تحميل المسودات...</div>
+                  : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => setActivePage("overview") || setActivePage("drafts")}>إعادة المحاولة</button></div>
+                  : visibleDrafts.length ? visibleDrafts.map((draft) => (
+                    <article className="draft-card" key={draft.id}>
+                      <div className="draft-card-main">
+                        <span className={`content-type-icon ${draft.contentType}`}>{draft.contentType === "lessons" ? "▤" : draft.contentType === "quizzes" ? "✓" : "⌘"}</span>
+                        <div className="content-name">
+                          <strong>{draft.title}</strong>
+                          <small>{draft.project} · {contentLabels[draft.contentType]} · {draft.updatedAt ? new Date(draft.updatedAt).toLocaleString("ar-EG") : "وقت الحفظ غير متاح"}</small>
+                          {draft.reason && <p>{draft.reason}</p>}
+                        </div>
+                      </div>
+                      <div className="draft-card-actions">
+                        <span className="draft-status">{draft.status === "draft" ? "مسودة" : draft.status}</span>
+                        <button className="row-action" disabled={draft.status !== "draft"} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
+                      </div>
+                    </article>
+                  )) : <div className="empty-state">مفيش مسودات محفوظة للمشروع ده لسه.</div>}
+              </div>
+              <div className="panel-footer"><span>المعروض حتى 50 مسودة حديثة</span><span>الحفظ لا ينشر التغييرات</span></div>
+            </section>
+          </>}
           {activePage === "activity" && <>
           <section className="standalone-panel"><div className="panel-heading"><div><h2>سجل النشاط</h2><p>الأحداث المعروضة توضيحية؛ لم يتم ربط النظام بالمستودعات بعد.</p></div><span className="demo-badge">وضع تجريبي</span></div><div className="activity-list"><div className="activity-entry"><span className="activity-mark">✓</span><div><strong>تم فتح لوحة التحكم</strong><small>جلسة العرض الحالية · محليًا</small></div><span>الآن</span></div><div className="activity-entry"><span className="activity-mark">▦</span><div><strong>تم تجهيز واجهة المشاريع</strong><small>A1 · A2 · B1 — بيانات توضيحية</small></div><span>تجريبي</span></div><div className="activity-entry"><span className="activity-mark">⌕</span><div><strong>سجل النشاط الفعلي غير متصل</strong><small>سيظهر النشاط الحقيقي بعد إعداد الـBackend.</small></div><span>معلومة</span></div></div></section>
           </>}
           {activePage === "settings" && <>
           <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">تسجيل الدخول، صلاحيات المالك، ومزامنة الإعدادات ستُضاف في مرحلة الـBackend بعد موافقتك.</div></section>
           </>}
+          {draftEditorOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !draftSaving) setDraftEditorOpen(false); }}>
+            <section className="content-detail-modal draft-editor-modal" role="dialog" aria-modal="true" aria-labelledby="draft-editor-title">
+              <button className="modal-close" aria-label="إغلاق" disabled={draftSaving} onClick={() => setDraftEditorOpen(false)}>×</button>
+              <div className="eyebrow">CONTENT DRAFT</div>
+              <h2 id="draft-editor-title">{draftEditingId ? "تعديل المسودة" : "إنشاء مسودة جديدة"}</h2>
+              <div className="draft-form-grid">
+                <label>المشروع
+                  <select value={draftForm.project} disabled={Boolean(draftEditingId)} onChange={(event) => setDraftForm((current) => ({ ...current, project: event.target.value as ProjectId }))}>
+                    {projects.map((project) => <option key={project.id} value={project.id}>{project.id} — {project.name}</option>)}
+                  </select>
+                </label>
+                <label>نوع المحتوى
+                  <select value={draftForm.contentType} disabled={Boolean(draftEditingId)} onChange={(event) => setDraftForm((current) => ({ ...current, contentType: event.target.value as DraftContentType }))}>
+                    <option value="lessons">الدروس</option><option value="quizzes">الاختبارات</option><option value="shortcuts">الشورتكات</option>
+                  </select>
+                </label>
+              </div>
+              <label className="draft-field">عنوان المسودة
+                <input value={draftForm.title} maxLength={160} onChange={(event) => setDraftForm((current) => ({ ...current, title: event.target.value }))} placeholder="اكتب عنوانًا واضحًا للمسودة" />
+              </label>
+              <label className="draft-field">سبب التعديل (اختياري)
+                <input value={draftForm.reason} maxLength={1000} onChange={(event) => setDraftForm((current) => ({ ...current, reason: event.target.value }))} placeholder="مثال: تصحيح عنوان أو تحديث محتوى الدرس" />
+              </label>
+              <label className="draft-field">بيانات المحتوى بصيغة JSON
+                <textarea dir="ltr" spellCheck={false} value={draftForm.payloadText} onChange={(event) => setDraftForm((current) => ({ ...current, payloadText: event.target.value }))} rows={10} />
+              </label>
+              <p className="draft-help">يُحفظ المحتوى كمسودة فقط (حتى 1MB). تأكد من صحة JSON. النشر غير متاح في هذه المرحلة.</p>
+              {draftFormError && <div className="auth-error">{draftFormError}</div>}
+              <div className="draft-editor-actions">
+                <button className="auth-signout-button" disabled={draftSaving} onClick={() => setDraftEditorOpen(false)}>إلغاء</button>
+                <button className="primary-button" disabled={draftSaving || !draftForm.title.trim()} onClick={saveDraft}>{draftSaving ? "جارٍ الحفظ..." : "حفظ المسودة"}</button>
+              </div>
+            </section>
+          </div>}
           {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">تفاصيل عنصر تجريبي</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>بيانات توضيحية فقط</dd></div></dl><p>تفاصيل المحتوى الفعلية ومعاينته وتحريره ستتوفر بعد ربط مستودع المشروع بالـBackend.</p><button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>

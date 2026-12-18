@@ -30,12 +30,6 @@ const PROJECTS = Object.freeze({
   },
 });
 
-function countArrays(value) {
-  if (Array.isArray(value)) return value.length;
-  if (!value || typeof value !== "object") return 0;
-  return Object.values(value).reduce((total, child) => total + countArrays(child), 0);
-}
-
 function summarize(type, data) {
   if (type === "lessons") {
     if (!Array.isArray(data)) throw new Error("invalid_lessons_schema");

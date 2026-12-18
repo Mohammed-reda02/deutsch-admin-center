@@ -138,6 +138,7 @@ export default async function handler(req, res) {
   const db = getFirebaseAdminFirestore();
   const draftRef = db.collection("contentDrafts").doc(id);
   let draft;
+  let githubCommitSha = null;
   try {
     await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(draftRef);
@@ -177,6 +178,7 @@ export default async function handler(req, res) {
       },
     );
 
+    githubCommitSha = commit?.commit?.sha ?? "committed";
     await draftRef.update({
       status: "published",
       publishedCommit: commit?.commit?.sha ?? null,
@@ -196,7 +198,7 @@ export default async function handler(req, res) {
   } catch (error) {
     try {
       const snapshot = await draftRef.get();
-      if (snapshot.exists && snapshot.data()?.status === "publishing") {
+      if (!githubCommitSha && snapshot.exists && snapshot.data()?.status === "publishing") {
         await draftRef.update({ status: "draft", updatedAt: FieldValue.serverTimestamp() });
       }
     } catch (resetError) {
@@ -205,6 +207,6 @@ export default async function handler(req, res) {
     const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
     const code = error instanceof Error ? error.message : "publish_failed";
     if (status >= 500) console.error("Content publish failed", code);
-    return res.status(status).json({ error: status >= 500 ? code : code });
+    return res.status(status).json({ error: code });
   }
 }

@@ -238,28 +238,28 @@ export default async function handler(req, res) {
         const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
         const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
         const validTarget = current.contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
-        if (!validTarget) return sendError(res, 400, "invalid_target_id");
+        if (!validTarget) { const error = new Error("invalid_target_id"); error.statusCode = 400; throw error; }
         updates.targetId = targetId;
       }
       if (Object.hasOwn(req.body, "title")) {
         const title = normalizeText(req.body.title, 160);
-        if (!title) return sendError(res, 400, "invalid_title");
+        if (!title) { const error = new Error("invalid_title"); error.statusCode = 400; throw error; }
         updates.title = title;
       }
       if (Object.hasOwn(req.body, "reason")) {
         if (typeof req.body.reason !== "string" || req.body.reason.length > 1000) {
-          return sendError(res, 400, "invalid_reason");
+          const error = new Error("invalid_reason"); error.statusCode = 400; throw error;
         }
         updates.reason = req.body.reason.trim();
       }
       if (Object.hasOwn(req.body, "payload")) {
         if (!validatePayload(req.body.payload)) {
-          return sendError(res, 400, "invalid_or_oversized_payload");
+          const error = new Error("invalid_or_oversized_payload"); error.statusCode = 400; throw error;
         }
         updates.payload = req.body.payload;
       }
       if (Object.keys(updates).length === 0) {
-        return sendError(res, 400, "no_editable_fields");
+        const error = new Error("no_editable_fields"); error.statusCode = 400; throw error;
       }
 
       transaction.update(draftRef, {
@@ -273,7 +273,9 @@ export default async function handler(req, res) {
     const fresh = await draftRef.get();
     return res.status(200).json({ draft: serializeDraft(fresh) });
   } catch (error) {
-    console.error("Content draft operation failed", error?.message ?? "unknown_error");
-    return sendError(res, 503, "draft_service_unavailable");
+    const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
+    const code = status >= 500 ? "draft_service_unavailable" : error.message;
+    if (status >= 500) console.error("Content draft operation failed", error?.message ?? "unknown_error");
+    return sendError(res, status, code);
   }
 }

@@ -50,7 +50,8 @@ export default async function handler(req, res) {
         arabic: tokens["--sp-font-arabic"] || "Cairo",
         german: tokens["--sp-font-german"] || "Inter",
         scale: Number(tokens["--sp-font-scale"] || 1),
-      };\n      item = { tokens, typography, themeFile: project.paths.design };
+      };
+      item = { tokens, typography, themeFile: project.paths.design };
     } else if (type === "dictionary") {
       if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");
       item = data.chapters.find((chapter) => chapter?.id === id) ?? null;

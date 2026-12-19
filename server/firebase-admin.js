@@ -10,10 +10,27 @@ function getServiceAccount() {
   if (!raw) throw new Error("missing_service_account");
 
   let serviceAccount;
+  const candidates = [raw.trim().replace(/^\\uFEFF/, "")];
   try {
-    serviceAccount = JSON.parse(raw);
+    const decoded = Buffer.from(candidates[0], "base64").toString("utf8").trim();
+    if (decoded && decoded !== candidates[0]) candidates.push(decoded);
   } catch {
+    // Keep the original candidate and return a safe validation error below.
+  }
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      serviceAccount = typeof parsed === "string" ? JSON.parse(parsed) : parsed;
+      break;
+    } catch {
+      // Try the next supported representation.
+    }
+  }
+  if (!serviceAccount || typeof serviceAccount !== "object") {
     throw new Error("invalid_service_account_json");
+  }
+  if (typeof serviceAccount.private_key === "string") {
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\\\n/g, "\\n");
   }
 
   if (

@@ -267,6 +267,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [draftSaving, setDraftSaving] = useState(false);
   const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
   const [previewDraft, setPreviewDraft] = useState<DraftRecord | null>(null);
+  const [previewSourceSha, setPreviewSourceSha] = useState<string | null>(null);
   const [previewCurrent, setPreviewCurrent] = useState<unknown>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
@@ -689,7 +690,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({ id: draft.id }),
+        body: JSON.stringify({ id: draft.id, expectedSourceSha: previewSourceSha }),
       });
       const result = await response.json().catch(() => null) as { success?: boolean; error?: string } | null;
       if (!response.ok || result?.success !== true) {
@@ -712,6 +713,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     setPublishError("");
     setPreviewDraft(draft);
     setPreviewCurrent(null);
+    setPreviewSourceSha(null);
     setPreviewError("");
     setPreviewLoading(true);
     try {
@@ -725,7 +727,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       if (!response.ok || result?.item === undefined) {
         throw new Error(result?.error || "تعذر تحميل النسخة المنشورة للمقارنة.");
       }
+      if (typeof result.sourceSha !== "string" || !/^[a-f0-9]{40}$/i.test(result.sourceSha)) throw new Error("تعذر التحقق من إصدار الملف الحالي.");
       setPreviewCurrent(result.item);
+      setPreviewSourceSha(result.sourceSha);
     } catch (error) {
       setPreviewError(error instanceof Error ? error.message : "تعذر تحميل النسخة المنشورة للمقارنة.");
     } finally {
@@ -777,6 +781,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           unsupported_design_token: "فيه لون غير مدعوم في ملف ثيم المشروع.",
           invalid_design_source: "تعذر تحديد مصدر ألوان المشروع الحالي.",
           draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
+          source_changed_since_preview: "الملف الأصلي اتغير بعد فتح المعاينة. اقفل المراجعة وافتحها تاني لمراجعة أحدث نسخة قبل النشر.",
+          missing_preview_revision: "تعذر التحقق من نسخة المعاينة. افتح المعاينة مرة أخرى.",
         };
         throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);
       }

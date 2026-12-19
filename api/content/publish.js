@@ -128,7 +128,7 @@ function applyDraft(data, draft) {
   if (contentType === "design") {
     if (targetId !== "theme" || typeof data !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload)) fail(400, "invalid_design_payload");
     const colorTokens = payload.tokens && typeof payload.tokens === "object" && !Array.isArray(payload.tokens) ? Object.entries(payload.tokens) : [];
-    const typography = payload.typography && typeof payload.typography === "object" && !Array.isArray(payload.typography) ? payload.typography : null;
+    const typography = payload.typography && typeof payload.typography === "object" && !Array.isArray(payload.typography) && Object.keys(payload.typography).length ? payload.typography : null;
     if (!colorTokens.length && !typography) fail(400, "invalid_design_payload");
     if (colorTokens.some(([name, value]) => typeof name !== "string" || !/^--[a-zA-Z0-9_-]+$/.test(name) || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
     const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];

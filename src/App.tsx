@@ -525,6 +525,11 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     content_published: "تم نشر محتوى",
   };
 
+  function getDesignValue(label: string, group: string, fallback: string) {
+    const field = designFieldsByProject[activeProject].find((item) => item.label === label && item.group === group);
+    return field ? designValues[field.token] || fallback : fallback;
+  }
+
   async function saveDesignDraft() {
     setDesignError("");
     setDesignMessage("");
@@ -967,6 +972,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <div className="design-project-switch">{projects.map((project) => <button key={project.id} className={activeProject === project.id ? "selected" : ""} onClick={() => setActiveProject(project.id)}>{project.name}</button>)}</div>
             {designLoading ? <p className="settings-note">جاري تحميل ألوان المشروع...</p> : designError && !Object.keys(designValues).length ? <p className="draft-error">{designError}</p> : <>
               {["الوضع الفاتح", "الوضع الداكن"].map((group) => <div className="design-group" key={group}><h3>{group}</h3><div className="design-color-grid">{designFieldsByProject[activeProject].filter((field) => field.group === group).map((field) => <label className="design-color-field" key={field.token}><span>{field.label}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(designValues[field.token] || "") ? designValues[field.token] : "#ffffff"} onChange={(event) => setDesignValues((current) => ({ ...current, [field.token]: event.target.value }))}/><code dir="ltr">{designValues[field.token] || "—"}</code></label>)}</div></div>)}
+              <div className="design-preview-grid">{["الوضع الفاتح", "الوضع الداكن"].map((group) => <div className="design-live-preview" key={group} style={{ backgroundColor: getDesignValue("خلفية الموقع", group, "#ffffff"), color: getDesignValue("لون النص", group, "#202b3c") }}><small>{group} · معاينة</small><div className="design-live-card" style={{ backgroundColor: getDesignValue("خلفية البطاقات", group, "#ffffff"), borderColor: getDesignValue("الحدود", group, "#dddddd") }}><strong>عنوان تجريبي</strong><p>ده شكل النص داخل بطاقة في الموقع.</p><button style={{ backgroundColor: getDesignValue("اللون الأساسي", group, "#5268d9") }}>زر رئيسي</button></div></div>)}</div>
               <div className="design-group"><h3>الخطوط وأحجامها</h3>
                 <div className="design-typography-grid">
                   <label>خط واجهة الموقع

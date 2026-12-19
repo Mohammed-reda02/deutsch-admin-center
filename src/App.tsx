@@ -133,11 +133,11 @@ function JsonValueEditor({ value, onChange, path = "المحتوى", root = fals
       }
     };
     return <details open={root} style={panelStyle}>
-      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path} <small>({value.length} عناصر)</small></summary>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{editorFieldLabels[path] || path} <small>({value.length} عناصر)</small></summary>
       <div style={{ paddingTop: 8 }}>
         {value.map((item, index) => <div key={index} style={{ borderTop: "1px solid var(--border, #e5e7eb)", paddingTop: 8, marginTop: 8 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <strong>{path} · {index + 1}</strong>
+            <strong>{editorFieldLabels[path] || path} · {index + 1}</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <button type="button" className="auth-signout-button" disabled={index === 0} aria-label={`نقل العنصر ${index + 1} لأعلى`} onClick={() => onChange(value.map((entry: any, i: number) => i === index - 1 ? value[index] : i === index ? value[index - 1] : entry))}>↑ لأعلى</button>
               <button type="button" className="auth-signout-button" disabled={index === value.length - 1} aria-label={`نقل العنصر ${index + 1} لأسفل`} onClick={() => onChange(value.map((entry: any, i: number) => i === index ? value[index + 1] : i === index + 1 ? value[index] : entry))}>↓ لأسفل</button>
@@ -164,9 +164,9 @@ function JsonValueEditor({ value, onChange, path = "المحتوى", root = fals
       </div>
     </details>;
   }
-  if (typeof value === "boolean") return <label className="draft-field" style={{ display: "flex", alignItems: "center", gap: 10 }}><span>{path}</span><input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} /></label>;
-  if (typeof value === "number") return <label className="draft-field">{path}<input style={controlStyle} type="number" value={value} onChange={(event) => onChange(event.target.value === "" ? 0 : Number(event.target.value))} /></label>;
-  return <label className="draft-field">{path}{typeof value === "string" && (value.length > 100 || value.includes("\n")) ?
+  if (typeof value === "boolean") return <label className="draft-field" style={{ display: "flex", alignItems: "center", gap: 10 }}><span>{editorFieldLabels[path] || path}</span><input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} /></label>;
+  if (typeof value === "number") return <label className="draft-field">{editorFieldLabels[path] || path}<input style={controlStyle} type="number" value={value} onChange={(event) => onChange(event.target.value === "" ? 0 : Number(event.target.value))} /></label>;
+  return <label className="draft-field">{editorFieldLabels[path] || path}{typeof value === "string" && (value.length > 100 || value.includes("\n")) ?
     <textarea style={controlStyle} rows={Math.min(8, Math.max(3, value.split("\n").length))} value={value} onChange={(event) => onChange(event.target.value)} /> :
     <input style={controlStyle} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />}</label>;
 }

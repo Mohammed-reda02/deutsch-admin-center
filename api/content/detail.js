@@ -1,7 +1,7 @@
 import { requireOwner } from "../../server/owner-auth.js";
 
 const PROJECTS = Object.freeze({
-  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
+  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: projectId === "B1" ? "assets/b1-theme.css" : "assets/spektrum-redesign.css" } },
   A2: { repository: "spektrum-deutsch-a2", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
   B1: { repository: "deutsch-spektrum-b1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
 });
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
     const id = typeof req.query?.id === "string" ? req.query.id : "";
     const project = PROJECTS[projectId];
     if (!project) return res.status(400).json({ error: "invalid_project" });
-    if (!["lessons", "quizzes", "shortcuts", "dictionary"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
+    if (!["lessons", "quizzes", "shortcuts", "dictionary", "design"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
     if (!id || id.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(id)) return res.status(400).json({ error: "invalid_content_id" });
     const data = await fetchJson(project.repository, project.branch, project.paths[type], type);
     let item = null;

@@ -1,8 +1,8 @@
 import { requireOwner } from "../../server/owner-auth.js";
 
 const PROJECTS = Object.freeze({
-  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: projectId === "B1" ? "assets/b1-theme.css" : "assets/spektrum-redesign.css" } },
-  A2: { repository: "spektrum-deutsch-a2", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
+  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/spektrum-redesign.css" } },
+  A2: { repository: "spektrum-deutsch-a2", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/spektrum-redesign.css" } },
   B1: { repository: "deutsch-spektrum-b1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
 });
 

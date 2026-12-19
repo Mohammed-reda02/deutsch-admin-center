@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     if (type === "design") {
       if (id !== "theme" || typeof data !== "string") throw new Error("invalid_design_source");
       const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
-      const block = blocks.reverse().find((match) => match[1].includes("--site-bg") && (match[1].includes("--primary-ocean") || match[1].includes("--header-bg")));
+      const block = blocks.reverse().find((match) => match[1].includes("--site-bg") && match[1].includes("--dark-site-bg"));
       if (!block) throw new Error("invalid_design_source");
       const tokens = Object.fromEntries([...block[1].matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);/g)].map((match) => [match[1], match[2].trim()]));
       item = { tokens, themeFile: project.paths.design };

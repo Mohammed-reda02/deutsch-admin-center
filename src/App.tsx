@@ -266,6 +266,10 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
   const [draftSaving, setDraftSaving] = useState(false);
   const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
+  const [previewDraft, setPreviewDraft] = useState<DraftRecord | null>(null);
+  const [previewCurrent, setPreviewCurrent] = useState<unknown>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   const [publishError, setPublishError] = useState("");
   const [draftFormError, setDraftFormError] = useState("");
@@ -704,10 +708,45 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     }
   }
 
+  async function openDraftPreview(draft: DraftRecord) {
+    setPreviewDraft(draft);
+    setPreviewCurrent(null);
+    setPreviewError("");
+    setPreviewLoading(true);
+    try {
+      const idToken = await user.getIdToken();
+      const params = new URLSearchParams({ project: draft.project, type: draft.contentType, id: draft.targetId });
+      const response = await fetch(`/api/content/detail?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${idToken}`, Accept: "application/json" },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => null) as any;
+      if (!response.ok || result?.item === undefined) {
+        throw new Error(result?.error || "تعذر تحميل النسخة المنشورة للمقارنة.");
+      }
+      setPreviewCurrent(result.item);
+    } catch (error) {
+      setPreviewError(error instanceof Error ? error.message : "تعذر تحميل النسخة المنشورة للمقارنة.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  function getDraftPreviewValue(draft: DraftRecord) {
+    if (draft.contentType !== "design") return draft.payload;
+    const current = previewCurrent && typeof previewCurrent === "object" ? previewCurrent as any : {};
+    const payload = draft.payload && typeof draft.payload === "object" ? draft.payload as any : {};
+    return {
+      ...current,
+      tokens: { ...(current.tokens || {}), ...(payload.tokens || {}) },
+      typography: { ...(current.typography || {}), ...(payload.typography || {}) },
+    };
+  }
+
   async function publishDraft(draft: DraftRecord) {
     if (draft.status !== "draft" || publishingDraftId) return;
     const targetLabel = `${draft.project} / ${draft.contentType} / ${draft.targetId}`;
-    if (!window.confirm(`هتنشر المسودة دي مباشرة على فرع website-url؟\\n\\n${targetLabel}\\n\\nالتغيير هيعدّل ملف JSON الأصلي في GitHub.`)) return;
+    if (!window.confirm(`هتنشر المسودة دي مباشرة على فرع website-url؟\\n\\n${targetLabel}\\n\\nالتغيير هيعدّل الملف الأصلي في مستودع المشروع.`)) return;
 
     setPublishError("");
     setPublishingDraftId(draft.id);
@@ -733,11 +772,16 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           invalid_shortcuts_payload: "بيانات الشورتكات غير صحيحة. كل عنصر لازم يحتوي title و type.",
           invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",
           invalid_dictionary_payload: "بيانات القاموس غير صحيحة. راجع الكلمات والمعاني الألمانية والعربية.",
+          invalid_design_payload: "إعدادات التصميم غير صالحة. راجع الألوان والخطوط ومقياس الحجم.",
+          unsupported_design_token: "فيه لون غير مدعوم في ملف ثيم المشروع.",
+          invalid_design_source: "تعذر تحديد مصدر ألوان المشروع الحالي.",
           draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
         };
         throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);
       }
       setDrafts((current) => current.map((item) => item.id === draft.id ? { ...item, status: "published" } : item));
+      setPreviewDraft(null);
+      setPreviewCurrent(null);
     } catch (error) {
       setPublishError(error instanceof Error ? error.message : "تعذر نشر المسودة.");
     } finally {
@@ -948,7 +992,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                         <button className="row-action" disabled={draft.status !== "draft" || Boolean(deletingDraftId)} aria-label={`تعديل ${draft.title}`} onClick={() => openDraftEditor(draft)}>تعديل</button>
                         {draft.status === "draft" && <>
                           <button className="row-action" disabled={Boolean(deletingDraftId) || Boolean(publishingDraftId)} onClick={() => void deleteDraft(draft)}>{deletingDraftId === draft.id ? "جارٍ الحذف..." : "حذف"}</button>
-                          <button className="primary-button" disabled={Boolean(publishingDraftId) || Boolean(deletingDraftId)} onClick={() => void publishDraft(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "نشر"}</button>
+                          <button className="primary-button" disabled={Boolean(publishingDraftId) || Boolean(deletingDraftId)} onClick={() => void openDraftPreview(draft)}>{publishingDraftId === draft.id ? "جارٍ النشر..." : "مراجعة ونشر"}</button>
                         </>}
                       </div>
                     </article>
@@ -997,6 +1041,27 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </section>
           <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>تفضيلات Dashboard</h2><p>إعدادات محلية لهذا المتصفح فقط.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">التفضيلات دي محفوظة على المتصفح الحالي فقط، ومش بتنتقل تلقائيًا لأجهزة أو متصفحات تانية.</div></section>
           </>}
+          {previewDraft && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !publishingDraftId) setPreviewDraft(null); }}>
+            <section className="content-detail-modal draft-preview-modal" role="dialog" aria-modal="true" aria-labelledby="draft-preview-title">
+              <button className="modal-close" aria-label="إغلاق" disabled={Boolean(publishingDraftId)} onClick={() => setPreviewDraft(null)}>×</button>
+              <div className="eyebrow">PRE-PUBLISH REVIEW · website-url</div>
+              <h2 id="draft-preview-title">مراجعة التغييرات قبل النشر</h2>
+              <p className="settings-note">{previewDraft.project} · {contentLabels[previewDraft.contentType]} · {previewDraft.targetId}</p>
+              {previewLoading ? <div className="empty-state">جاري تحميل النسخة الحالية من GitHub...</div>
+                : previewError ? <div className="auth-error" role="alert">{previewError}</div>
+                : <>
+                  <div className="draft-review-notice">راجع الفرق بين النسخة المنشورة والمسودة. لن يتغير الموقع قبل الضغط على «تأكيد النشر».</div>
+                  <div className="draft-review-columns">
+                    <div><h3>النسخة الحالية</h3><pre dir="ltr">{JSON.stringify(previewCurrent, null, 2)}</pre></div>
+                    <div><h3>بعد تطبيق المسودة</h3><pre dir="ltr">{JSON.stringify(getDraftPreviewValue(previewDraft), null, 2)}</pre></div>
+                  </div>
+                </>}
+              <div className="draft-editor-actions">
+                <button className="auth-signout-button" disabled={Boolean(publishingDraftId)} onClick={() => setPreviewDraft(null)}>رجوع</button>
+                <button className="primary-button" disabled={previewLoading || Boolean(previewError) || previewCurrent === null || Boolean(publishingDraftId)} onClick={() => void publishDraft(previewDraft)}>{publishingDraftId === previewDraft.id ? "جارٍ النشر..." : "تأكيد النشر إلى website-url"}</button>
+              </div>
+            </section>
+          </div>}
           {draftEditorOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !draftSaving) setDraftEditorOpen(false); }}>
             <section className="content-detail-modal draft-editor-modal" role="dialog" aria-modal="true" aria-labelledby="draft-editor-title">
               <button className="modal-close" aria-label="إغلاق" disabled={draftSaving} onClick={() => setDraftEditorOpen(false)}>×</button>

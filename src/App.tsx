@@ -282,6 +282,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     if (activePage !== "settings") return;
     const controller = new AbortController();
     setDesignLoading(true);
+    setDesignValues({});
+    setDesignOriginal({});
     setDesignError("");
     setDesignMessage("");
     void (async () => {

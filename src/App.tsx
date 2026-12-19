@@ -749,31 +749,59 @@ function App() {
       return;
     }
 
-    return onAuthStateChanged(
+    let authStateResolved = false;
+    let redirectResolved = false;
+    let initialAuthStateReceived = false;
+    let observedUser: User | null = null;
+    let redirectUser: User | null = null;
+    let finished = false;
+
+    const finishInitialAuth = () => {
+      if (finished || !authStateResolved || !redirectResolved) return;
+      finished = true;
+      setAuthUser(redirectUser ?? observedUser);
+      setAuthLoading(false);
+    };
+
+    const unsubscribe = onAuthStateChanged(
       auth,
       (user) => {
+        if (!initialAuthStateReceived) {
+          initialAuthStateReceived = true;
+          observedUser = user;
+          authStateResolved = true;
+          finishInitialAuth();
+          return;
+        }
+
         setAuthUser(user);
-        setAuthLoading(false);
       },
       () => {
+        authStateResolved = true;
         setAuthError("تعذر التحقق من حالة تسجيل الدخول. حدّث الصفحة وحاول مرة أخرى.");
-        setAuthLoading(false);
+        finishInitialAuth();
       },
     );
-  }, []);
 
-  useEffect(() => {
-    if (!auth) return;
+    void getRedirectResult(auth)
+      .then((result) => {
+        redirectUser = result?.user ?? null;
+        redirectResolved = true;
+        finishInitialAuth();
+      })
+      .catch((error) => {
+        const code = (error as { code?: string }).code;
+        const messages: Record<string, string> = {
+          "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
+          "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
+          "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
+        };
+        setAuthError(messages[code ?? ""] ?? `تعذر إكمال تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
+        redirectResolved = true;
+        finishInitialAuth();
+      });
 
-    void getRedirectResult(auth).catch((error) => {
-      const code = (error as { code?: string }).code;
-      const messages: Record<string, string> = {
-        "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
-        "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
-        "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
-      };
-      setAuthError(messages[code ?? ""] ?? `تعذر إكمال تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
-    });
+    return unsubscribe;
   }, []);
 
   useEffect(() => {

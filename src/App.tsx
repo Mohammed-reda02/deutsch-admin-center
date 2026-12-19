@@ -121,7 +121,13 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [draftReload, setDraftReload] = useState(0);
   const [draftsError, setDraftsError] = useState("");
+  const [draftPageCursor, setDraftPageCursor] = useState<string | null>(null);
+  const [draftNextCursor, setDraftNextCursor] = useState<string | null>(null);
   const [draftFilter, setDraftFilter] = useState<ProjectId | "all">("all");
+  const [activityEvents, setActivityEvents] = useState<any[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
+  const [projectSummaries, setProjectSummaries] = useState<Record<ProjectId, { lessons: number; quizzes: number; shortcuts: number }>>({} as any);
   const [draftEditorOpen, setDraftEditorOpen] = useState(false);
   const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -147,16 +153,21 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     void (async () => {
       try {
         const idToken = await user.getIdToken();
-        const response = await fetch("/api/drafts?limit=50", {
+        const params = new URLSearchParams({ limit: "50" });
+        if (draftPageCursor) params.set("cursor", draftPageCursor);
+        const response = await fetch(`/api/drafts?${params.toString()}`, {
           headers: { Authorization: `Bearer ${idToken}`, Accept: "application/json" },
           cache: "no-store",
           signal: controller.signal,
         });
-        const result = await response.json().catch(() => null) as { drafts?: DraftRecord[]; error?: string } | null;
+        const result = await response.json().catch(() => null) as { drafts?: DraftRecord[]; error?: string; nextCursor?: string | null } | null;
         if (!response.ok || !Array.isArray(result?.drafts)) {
           throw new Error(result?.error || "تعذر تحميل المسودات.");
         }
-        if (!controller.signal.aborted) setDrafts(result.drafts);
+        if (!controller.signal.aborted) {
+          setDrafts((current) => draftPageCursor ? [...current, ...result.drafts!] : result.drafts!);
+          setDraftNextCursor(result.nextCursor ?? null);
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           setDraftsError(error instanceof Error ? error.message : "تعذر تحميل المسودات.");
@@ -167,7 +178,60 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     })();
 
     return () => controller.abort();
-  }, [activePage, user, draftReload]);
+  }, [activePage, user, draftReload, draftPageCursor]);
+
+  useEffect(() => {
+    if (activePage !== "overview") return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const results = await Promise.all(projects.map(async (project) => {
+          const response = await fetch(`/api/content/summary?project=${project.id}`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          const data = await response.json().catch(() => null) as any;
+          if (!response.ok || !data?.content) throw new Error("summary_unavailable");
+          return [project.id, {
+            lessons: Number(data.content.lessons?.count ?? 0),
+            quizzes: Array.isArray(data.content.quizzes?.chapters) ? data.content.quizzes.chapters.length : 0,
+            shortcuts: Number(data.content.shortcuts?.count ?? 0),
+          }] as const;
+        }));
+        if (!controller.signal.aborted) setProjectSummaries(Object.fromEntries(results) as Record<ProjectId, { lessons: number; quizzes: number; shortcuts: number }>);
+      } catch {
+        if (!controller.signal.aborted) setProjectSummaries({} as any);
+      }
+    })();
+    return () => controller.abort();
+  }, [activePage, user]);
+
+  useEffect(() => {
+    if (activePage !== "activity") return;
+    const controller = new AbortController();
+    setActivityLoading(true);
+    setActivityError("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const response = await fetch("/api/activity?limit=50", {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null) as { events?: any[]; error?: string } | null;
+        if (!response.ok || !Array.isArray(result?.events)) throw new Error(result?.error || "تعذر تحميل سجل النشاط.");
+        if (!controller.signal.aborted) setActivityEvents(result.events);
+      } catch (error) {
+        if (!controller.signal.aborted) setActivityError(error instanceof Error ? error.message : "تعذر تحميل سجل النشاط.");
+      } finally {
+        if (!controller.signal.aborted) setActivityLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [activePage, user]);
 
   useEffect(() => {
     if (activePage !== "content" && activePage !== "overview") return;
@@ -245,6 +309,16 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
   const selectedProject = projects.find((project) => project.id === activeProject)!;
   const visibleDrafts = drafts.filter((draft) => draftFilter === "all" || draft.project === draftFilter);
+  const liveProjects = projects.map((project) => ({ ...project, ...(projectSummaries[project.id] ?? {}) }));
+  const totalLessons = liveProjects.reduce((total, project) => total + (project.lessons ?? 0), 0);
+  const totalQuizzes = liveProjects.reduce((total, project) => total + (project.quizzes ?? 0), 0);
+  const totalShortcuts = liveProjects.reduce((total, project) => total + (project.shortcuts ?? 0), 0);
+  const activityLabels: Record<string, string> = {
+    draft_created: "تم إنشاء مسودة",
+    draft_updated: "تم تعديل مسودة",
+    draft_deleted: "تم حذف مسودة",
+    content_published: "تم نشر محتوى",
+  };
 
   function openNewDraft() {
     setDraftEditingId(null);
@@ -463,18 +537,18 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>إجمالي الدروس</span><span className="stat-icon purple"><Icon name="book"/></span></div>
-              <div className="stat-value">34 <small>درسًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{totalLessons || "—"} <small>درسًا</small></div>
+              <div className="stat-foot">من ملفات المشاريع المتصلة</div>
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>الاختبارات</span><span className="stat-icon orange">✓</span></div>
-              <div className="stat-value">27 <small>اختبارًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{totalQuizzes || "—"} <small>اختبارًا</small></div>
+              <div className="stat-foot">فصول الاختبارات المتاحة</div>
             </div>
             <div className="stat-card">
               <div className="stat-top"><span>الشورتكات</span><span className="stat-icon green">⌘</span></div>
-              <div className="stat-value">132 <small>عنصرًا</small></div>
-              <div className="stat-foot">ملخص تجريبي للبيانات</div>
+              <div className="stat-value">{totalShortcuts || "—"} <small>عنصرًا</small></div>
+              <div className="stat-foot">من ملفات الشورتكات المتصلة</div>
             </div>
           </section>
 
@@ -484,7 +558,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </section>
 
           <section className="project-grid">
-            {projects.map((project) => (
+            {liveProjects.map((project) => (
               <article key={project.id} className={`project-card ${activeProject === project.id ? "focused" : ""}`}>
                 <div className="project-card-head">
                   <span className={`project-logo ${project.color}`}>{project.initials}</span>
@@ -493,9 +567,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 <div className="project-title"><h3>{project.name}</h3><span>{project.level}</span></div>
                 <p className="project-description">{project.description}</p>
                 <div className="project-metrics">
-                  <div><strong>{project.lessons}</strong><span>دروس</span></div>
-                  <div><strong>{project.quizzes}</strong><span>اختبارات</span></div>
-                  <div><strong>{project.shortcuts}</strong><span>شورتكات</span></div>
+                  <div><strong>{projectSummaries[project.id]?.lessons ?? "—"}</strong><span>دروس</span></div>
+                  <div><strong>{projectSummaries[project.id]?.quizzes ?? "—"}</strong><span>اختبارات</span></div>
+                  <div><strong>{projectSummaries[project.id]?.shortcuts ?? "—"}</strong><span>شورتكات</span></div>
                 </div>
                 <button className="project-open" onClick={() => { setActiveProject(project.id); setActivePage("content"); }}>فتح المشروع <Icon name="arrow" size={17}/></button>
               </article>
@@ -598,11 +672,17 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                     </article>
                   )) : <div className="empty-state">مفيش مسودات محفوظة للمشروع ده لسه.</div>}
               </div>
-              <div className="panel-footer"><span>المعروض حتى 50 مسودة حديثة</span><span>الحفظ لا ينشر تلقائيًا</span></div>
+              {draftNextCursor && !draftsLoading && <div className="panel-footer"><span>تم تحميل {drafts.length} مسودة</span><button className="text-button" onClick={() => setDraftPageCursor(draftNextCursor)}>تحميل مسودات أقدم</button></div>}
+              {!draftNextCursor && <div className="panel-footer"><span>تم تحميل كل المسودات المتاحة ({drafts.length})</span><span>الحفظ لا ينشر تلقائيًا</span></div>}
             </section>
           </>}
           {activePage === "activity" && <>
-          <section className="standalone-panel"><div className="panel-heading"><div><h2>سجل النشاط</h2><p>الأحداث المعروضة توضيحية؛ لم يتم ربط النظام بالمستودعات بعد.</p></div><span className="demo-badge">وضع تجريبي</span></div><div className="activity-list"><div className="activity-entry"><span className="activity-mark">✓</span><div><strong>تم فتح لوحة التحكم</strong><small>جلسة العرض الحالية · محليًا</small></div><span>الآن</span></div><div className="activity-entry"><span className="activity-mark">▦</span><div><strong>تم تجهيز واجهة المشاريع</strong><small>A1 · A2 · B1 — بيانات توضيحية</small></div><span>تجريبي</span></div><div className="activity-entry"><span className="activity-mark">⌕</span><div><strong>سجل النشاط الفعلي غير متصل</strong><small>سيظهر النشاط الحقيقي بعد إعداد الـBackend.</small></div><span>معلومة</span></div></div></section>
+          <section className="standalone-panel"><div className="panel-heading"><div><h2>سجل النشاط</h2><p>آخر عمليات إنشاء وتعديل وحذف المسودات ونشر المحتوى.</p></div><span className="demo-badge">سجل فعلي · آخر 50 حدثًا</span></div>
+            {activityLoading ? <div className="empty-state">جارٍ تحميل سجل النشاط...</div>
+              : activityError ? <div className="empty-state draft-error">{activityError}</div>
+              : activityEvents.length ? <div className="activity-list">{activityEvents.map((event) => <div className="activity-entry" key={event.id}><span className="activity-mark">✓</span><div><strong>{activityLabels[event.action] ?? event.action}</strong><small>{[event.project, event.contentType, event.targetId, event.title].filter(Boolean).join(" · ") || "عملية إدارية"}</small></div><span>{event.createdAt ? new Date(event.createdAt).toLocaleString("ar-EG") : "وقت غير متاح"}</span></div>)}</div>
+              : <div className="empty-state">لسه مفيش أحداث مسجلة. هتظهر هنا عمليات المسودات والنشر الجديدة.</div>}
+          </section>
           </>}
           {activePage === "settings" && <>
           <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">تسجيل الدخول، صلاحيات المالك، ومزامنة الإعدادات ستُضاف في مرحلة الـBackend بعد موافقتك.</div></section>

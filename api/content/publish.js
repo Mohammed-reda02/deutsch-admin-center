@@ -16,6 +16,17 @@ function fail(status, code) {
   throw error;
 }
 
+async function recordActivity(db, entry) {
+  try {
+    await db.collection("contentActivity").add({
+      ...entry,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Activity write failed", error?.message ?? "unknown_error");
+  }
+}
+
 function validChapterId(value) {
   return typeof value === "string" && /^k(?:[1-9]|1[0-2])$/.test(value);
 }
@@ -185,6 +196,15 @@ export default async function handler(req, res) {
       publishedAt: FieldValue.serverTimestamp(),
       updatedBy: owner.uid,
       updatedAt: FieldValue.serverTimestamp(),
+    });
+    await recordActivity(db, {
+      action: "content_published",
+      actorUid: owner.uid,
+      project: draft.project,
+      contentType: draft.contentType,
+      targetId,
+      title: draft.title ?? "",
+      commitSha: commit?.commit?.sha ?? null,
     });
     return res.status(200).json({
       success: true,

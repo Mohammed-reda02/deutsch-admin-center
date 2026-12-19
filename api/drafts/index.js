@@ -60,6 +60,17 @@ function isPlainBody(body) {
   return body !== null && typeof body === "object" && !Array.isArray(body);
 }
 
+async function recordActivity(db, entry) {
+  try {
+    await db.collection("contentActivity").add({
+      ...entry,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Activity write failed", error?.message ?? "unknown_error");
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vary", "Authorization");
@@ -153,6 +164,7 @@ export default async function handler(req, res) {
 
       if (deleted === "not_found") return sendError(res, 404, "draft_not_found");
       if (deleted === "not_deletable") return sendError(res, 409, "draft_not_deletable");
+      await recordActivity(db, { action: "draft_deleted", actorUid: owner.uid, title: id });
       return res.status(200).json({ success: true, id });
     }
 
@@ -205,6 +217,9 @@ export default async function handler(req, res) {
       });
 
       const saved = await draftRef.get();
+      await recordActivity(db, {
+        action: "draft_created", actorUid: owner.uid, project, contentType, targetId, title,
+      });
       return res.status(201).json({ draft: serializeDraft(saved) });
     }
 
@@ -271,6 +286,11 @@ export default async function handler(req, res) {
     });
 
     const fresh = await draftRef.get();
+    await recordActivity(db, {
+      action: "draft_updated", actorUid: owner.uid,
+      project: fresh.data()?.project, contentType: fresh.data()?.contentType,
+      targetId: fresh.data()?.targetId ?? "k1", title: fresh.data()?.title ?? id,
+    });
     return res.status(200).json({ draft: serializeDraft(fresh) });
   } catch (error) {
     const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;

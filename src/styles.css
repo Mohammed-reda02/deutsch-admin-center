@@ -344,3 +344,12 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .design-live-card strong { font-size:13px; }
 .design-live-card p { margin:7px 0 12px; font-size:11px; }
 .design-live-card button { border:0; border-radius:7px; padding:7px 11px; color:white; font-size:10px; font-weight:700; }
+
+
+.draft-preview-modal { width:min(1120px,calc(100vw - 32px)); max-height:min(88vh,900px); overflow:auto; }
+.draft-review-notice { margin:14px 0; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--primary-soft); color:var(--text); font-size:12px; line-height:1.8; }
+.draft-review-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.draft-review-columns > div { min-width:0; }
+.draft-review-columns h3 { margin:0 0 8px; color:var(--text); font-size:12px; }
+.draft-review-columns pre { max-height:420px; overflow:auto; margin:0; padding:13px; border:1px solid var(--line); border-radius:10px; background:var(--page); color:var(--text); font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width:760px) { .draft-review-columns { grid-template-columns:1fr; } .draft-review-columns pre { max-height:300px; } }

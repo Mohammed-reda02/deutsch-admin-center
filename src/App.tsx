@@ -709,6 +709,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   }
 
   async function openDraftPreview(draft: DraftRecord) {
+    setPublishError("");
     setPreviewDraft(draft);
     setPreviewCurrent(null);
     setPreviewError("");

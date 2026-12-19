@@ -3,34 +3,45 @@ import { requireOwner } from "../../server/owner-auth.js";
 const PROJECTS = Object.freeze({
   A1: {
     repository: "spektrum-deutsch-a1",
-    branch: "main",
+    branch: "website-url",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
       shortcuts: "data/shortcuts/shortcuts.json",
+      dictionary: "assets/dictionary-data.js",
     },
   },
   A2: {
     repository: "spektrum-deutsch-a2",
-    branch: "main",
+    branch: "website-url",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
       shortcuts: "data/shortcuts/shortcuts.json",
+      dictionary: "assets/dictionary-data.js",
     },
   },
   B1: {
     repository: "deutsch-spektrum-b1",
-    branch: "main",
+    branch: "website-url",
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
       shortcuts: "data/shortcuts/shortcuts.json",
+      dictionary: "assets/dictionary-data.js",
     },
   },
 });
 
 function summarize(type, data) {
+  if (type === "dictionary") {
+    if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");
+    const chapters = data.chapters.map((chapter) => {
+      if (!chapter || typeof chapter.id !== "string" || !Array.isArray(chapter.words)) throw new Error("invalid_dictionary_schema");
+      return { id: chapter.id, title: String(chapter.title ?? chapter.code ?? chapter.id), count: chapter.words.length };
+    });
+    return { level: String(data.level ?? ""), count: chapters.reduce((total, chapter) => total + chapter.count, 0), chapters };
+  }
   if (type === "lessons") {
     if (!Array.isArray(data)) throw new Error("invalid_lessons_schema");
     return {
@@ -70,9 +81,10 @@ function summarize(type, data) {
   };
 }
 
-async function fetchJson(repository, branch, path) {
-  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}`;
+async function fetchJson(repository, branch, path, type) {
+  const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}?t=${Date.now()}`;
   const response = await fetch(url, {
+    cache: "no-store",
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10000),
   });
@@ -80,6 +92,11 @@ async function fetchJson(repository, branch, path) {
   const text = await response.text();
   if (text.length > 5_000_000) throw new Error("source_too_large");
   try {
+    if (type === "dictionary") {
+      const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
+      if (!match) throw new Error("source_invalid_dictionary");
+      return JSON.parse(match[1]);
+    }
     return JSON.parse(text);
   } catch {
     throw new Error("source_invalid_json");
@@ -102,9 +119,9 @@ export default async function handler(req, res) {
     const project = PROJECTS[projectId];
     if (!project) return res.status(400).json({ error: "invalid_project" });
 
-    const types = ["lessons", "quizzes", "shortcuts"];
+    const types = ["lessons", "quizzes", "shortcuts", "dictionary"];
     const entries = await Promise.all(types.map(async (type) => {
-      const data = await fetchJson(project.repository, project.branch, project.paths[type]);
+      const data = await fetchJson(project.repository, project.branch, project.paths[type], type);
       return [type, summarize(type, data)];
     }));
 

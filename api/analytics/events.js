@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     }
   }
 
-  if (["login", "exam_started", "exam_completed"].includes(type) && !identity.uid) {
+  if (type === "login" && !identity.uid) {
     return res.status(401).json({ error: "authentication_required" });
   }
 

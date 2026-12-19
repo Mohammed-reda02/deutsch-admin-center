@@ -56,6 +56,52 @@ const contentLabels: Record<ContentType, string> = {
   quizzes: "الاختبارات",
   shortcuts: "الشورتكات",
   dictionary: "القاموس",
+  design: "التصميم",
+};
+
+const designFieldsByProject: Record<ProjectId, { label: string; token: string; group: string }[]> = {
+  A1: [
+    { label: "اللون الأساسي", token: "--sp-primary-deep", group: "الوضع الفاتح" },
+    { label: "اللون الثانوي", token: "--sp-accent", group: "الوضع الفاتح" },
+    { label: "لون التمييز", token: "--sp-gold", group: "الوضع الفاتح" },
+    { label: "خلفية الموقع", token: "--sp-page", group: "الوضع الفاتح" },
+    { label: "خلفية البطاقات", token: "--sp-surface", group: "الوضع الفاتح" },
+    { label: "لون النص", token: "--sp-text", group: "الوضع الفاتح" },
+    { label: "الحدود", token: "--sp-border", group: "الوضع الفاتح" },
+    { label: "خلفية الموقع", token: "--dark-site-bg", group: "الوضع الداكن" },
+    { label: "خلفية البطاقات", token: "--dark-card-bg", group: "الوضع الداكن" },
+    { label: "لون النص", token: "--dark-text-main", group: "الوضع الداكن" },
+    { label: "الحدود", token: "--dark-ui-border", group: "الوضع الداكن" },
+  ],
+  A2: [
+    { label: "اللون الأساسي", token: "--sp-primary", group: "الوضع الفاتح" },
+    { label: "اللون الثانوي", token: "--sp-secondary", group: "الوضع الفاتح" },
+    { label: "لون التمييز", token: "--sp-accent", group: "الوضع الفاتح" },
+    { label: "اللون الذهبي", token: "--sp-premium", group: "الوضع الفاتح" },
+    { label: "خلفية الموقع", token: "--sp-page", group: "الوضع الفاتح" },
+    { label: "خلفية البطاقات", token: "--sp-surface", group: "الوضع الفاتح" },
+    { label: "لون النص", token: "--sp-text", group: "الوضع الفاتح" },
+    { label: "الحدود", token: "--sp-border", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--sp-dark-primary", group: "الوضع الداكن" },
+    { label: "خلفية الموقع", token: "--sp-dark-page", group: "الوضع الداكن" },
+    { label: "خلفية البطاقات", token: "--sp-dark-surface", group: "الوضع الداكن" },
+    { label: "لون النص", token: "--sp-dark-text", group: "الوضع الداكن" },
+    { label: "الحدود", token: "--sp-dark-border", group: "الوضع الداكن" },
+  ],
+  B1: [
+    { label: "اللون الأساسي", token: "--primary-ocean", group: "الوضع الفاتح" },
+    { label: "اللون الثانوي", token: "--secondary-sky", group: "الوضع الفاتح" },
+    { label: "لون التمييز", token: "--tertiary-mint", group: "الوضع الفاتح" },
+    { label: "خلفية الموقع", token: "--site-bg", group: "الوضع الفاتح" },
+    { label: "خلفية البطاقات", token: "--card-bg", group: "الوضع الفاتح" },
+    { label: "لون النص", token: "--text-main", group: "الوضع الفاتح" },
+    { label: "الحدود", token: "--border-color", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--dark-primary-ocean", group: "الوضع الداكن" },
+    { label: "خلفية الموقع", token: "--dark-site-bg", group: "الوضع الداكن" },
+    { label: "خلفية البطاقات", token: "--dark-card-bg", group: "الوضع الداكن" },
+    { label: "لون النص", token: "--dark-text-main", group: "الوضع الداكن" },
+    { label: "الحدود", token: "--dark-border-color", group: "الوضع الداكن" },
+  ],
 };
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -197,6 +243,12 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem("dca-notifications") !== "off");
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
+  const [designValues, setDesignValues] = useState<Record<string, string>>({});
+  const [designOriginal, setDesignOriginal] = useState<Record<string, string>>({});
+  const [designLoading, setDesignLoading] = useState(false);
+  const [designSaving, setDesignSaving] = useState(false);
+  const [designError, setDesignError] = useState("");
+  const [designMessage, setDesignMessage] = useState("");
   const [drafts, setDrafts] = useState<DraftRecord[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [draftReload, setDraftReload] = useState(0);
@@ -225,6 +277,36 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     reason: "",
     payloadText: "{}",
   });
+
+  useEffect(() => {
+    if (activePage !== "settings") return;
+    const controller = new AbortController();
+    setDesignLoading(true);
+    setDesignError("");
+    setDesignMessage("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const params = new URLSearchParams({ project: activeProject, type: "design", id: "theme" });
+        const response = await fetch(`/api/content/detail?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null) as any;
+        if (!response.ok || !result?.item?.tokens) throw new Error(result?.error || "تعذر تحميل إعدادات التصميم.");
+        if (!controller.signal.aborted) {
+          setDesignValues(result.item.tokens);
+          setDesignOriginal(result.item.tokens);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setDesignError(error instanceof Error ? error.message : "تعذر تحميل إعدادات التصميم.");
+      } finally {
+        if (!controller.signal.aborted) setDesignLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [activePage, activeProject, user]);
 
   useEffect(() => {
     if (activePage !== "drafts") return;
@@ -433,6 +515,44 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     draft_deleted: "تم حذف مسودة",
     content_published: "تم نشر محتوى",
   };
+
+  async function saveDesignDraft() {
+    setDesignError("");
+    setDesignMessage("");
+    const fields = designFieldsByProject[activeProject];
+    const changed = Object.fromEntries(fields
+      .filter((field) => designValues[field.token] && designValues[field.token] !== designOriginal[field.token])
+      .map((field) => [field.token, designValues[field.token]]));
+    if (!Object.keys(changed).length) {
+      setDesignMessage("مفيش تغييرات جديدة للحفظ.");
+      return;
+    }
+    setDesignSaving(true);
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/drafts", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          project: activeProject,
+          contentType: "design",
+          targetId: "theme",
+          title: `تعديل تصميم ${activeProject}`,
+          reason: "تعديل ألوان الوضع الفاتح والداكن من إعدادات Dashboard.",
+          payload: { tokens: changed },
+        }),
+      });
+      const result = await response.json().catch(() => null) as any;
+      if (!response.ok || !result?.draft) throw new Error(result?.error || "تعذر حفظ مسودة التصميم.");
+      setDraftReload((value) => value + 1);
+      setDesignMessage("اتحفظت مسودة التصميم. راجعها من صفحة المسودات قبل النشر.");
+      setActivePage("drafts");
+    } catch (error) {
+      setDesignError(error instanceof Error ? error.message : "تعذر حفظ مسودة التصميم.");
+    } finally {
+      setDesignSaving(false);
+    }
+  }
 
   function openNewDraft() {
     setDraftEditingId(null);
@@ -830,7 +950,17 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </section>
           </>}
           {activePage === "settings" && <>
-          <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">التفضيلات دي محفوظة على المتصفح الحالي فقط، ومش بتنتقل تلقائيًا لأجهزة أو متصفحات تانية.</div></section>
+          <section className="standalone-panel settings-panel">
+            <div className="panel-heading"><div><h2>إعدادات التصميم</h2><p>اختار المشروع وعدّل ألوانه بشكل مستقل، مع الحفاظ على الهوية الأصلية لكل مستوى.</p></div><span className="demo-badge">{activeProject}</span></div>
+            <div className="design-project-switch">{projects.map((project) => <button key={project.id} className={activeProject === project.id ? "selected" : ""} onClick={() => setActiveProject(project.id)}>{project.name}</button>)}</div>
+            {designLoading ? <p className="settings-note">جاري تحميل ألوان المشروع...</p> : designError && !Object.keys(designValues).length ? <p className="draft-error">{designError}</p> : <>
+              {["الوضع الفاتح", "الوضع الداكن"].map((group) => <div className="design-group" key={group}><h3>{group}</h3><div className="design-color-grid">{designFieldsByProject[activeProject].filter((field) => field.group === group).map((field) => <label className="design-color-field" key={field.token}><span>{field.label}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(designValues[field.token] || "") ? designValues[field.token] : "#ffffff"} onChange={(event) => setDesignValues((current) => ({ ...current, [field.token]: event.target.value }))}/><code dir="ltr">{designValues[field.token] || "—"}</code></label>)}</div></div>)}
+              {designError && <p className="draft-error">{designError}</p>}
+              {designMessage && <p className="settings-note">{designMessage}</p>}
+              <div className="draft-editor-actions"><button className="primary-button" disabled={designLoading || designSaving} onClick={saveDesignDraft}>{designSaving ? "جاري الحفظ..." : "حفظ التغييرات كمسودة"}</button></div>
+            </>}
+          </section>
+          <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>تفضيلات Dashboard</h2><p>إعدادات محلية لهذا المتصفح فقط.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">التفضيلات دي محفوظة على المتصفح الحالي فقط، ومش بتنتقل تلقائيًا لأجهزة أو متصفحات تانية.</div></section>
           </>}
           {draftEditorOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !draftSaving) setDraftEditorOpen(false); }}>
             <section className="content-detail-modal draft-editor-modal" role="dialog" aria-modal="true" aria-labelledby="draft-editor-title">
@@ -845,12 +975,12 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </label>
                 <label>نوع المحتوى
                   <select value={draftForm.contentType} disabled={Boolean(draftEditingId)} onChange={(event) => setDraftForm((current) => ({ ...current, contentType: event.target.value as DraftContentType }))}>
-                    <option value="lessons">الدروس</option><option value="quizzes">الاختبارات</option><option value="shortcuts">الشورتكات</option><option value="dictionary">القاموس</option>
+                    <option value="lessons">الدروس</option><option value="quizzes">الاختبارات</option><option value="shortcuts">الشورتكات</option><option value="dictionary">القاموس</option><option value="design">التصميم</option>
                   </select>
                 </label>
               </div>
               <label className="draft-field">معرّف العنصر المستهدف
-                <input dir="ltr" value={draftForm.targetId} maxLength={7} onChange={(event) => setDraftForm((current) => ({ ...current, targetId: event.target.value.trim() }))} placeholder="k1 إلى k12 أو general للشورتكات" />
+                <input dir="ltr" value={draftForm.targetId} maxLength={7} onChange={(event) => setDraftForm((current) => ({ ...current, targetId: event.target.value.trim() }))} placeholder="k1 إلى k12 أو general للشورتكات أو theme للتصميم" />
               </label>
               <label className="draft-field">عنوان المسودة
                 <input value={draftForm.title} maxLength={160} onChange={(event) => setDraftForm((current) => ({ ...current, title: event.target.value }))} placeholder="اكتب عنوانًا واضحًا للمسودة" />

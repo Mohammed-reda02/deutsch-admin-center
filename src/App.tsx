@@ -61,32 +61,33 @@ const contentLabels: Record<ContentType, string> = {
 
 const designFieldsByProject: Record<ProjectId, { label: string; token: string; group: string }[]> = {
   A1: [
-    { label: "اللون الأساسي", token: "--sp-primary-deep", group: "الوضع الفاتح" },
-    { label: "اللون الثانوي", token: "--sp-accent", group: "الوضع الفاتح" },
-    { label: "لون التمييز", token: "--sp-gold", group: "الوضع الفاتح" },
-    { label: "خلفية الموقع", token: "--sp-page", group: "الوضع الفاتح" },
-    { label: "خلفية البطاقات", token: "--sp-surface", group: "الوضع الفاتح" },
-    { label: "لون النص", token: "--sp-text", group: "الوضع الفاتح" },
-    { label: "الحدود", token: "--sp-border", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--primary-ocean", group: "الوضع الفاتح" },
+    { label: "اللون الثانوي", token: "--secondary-sky", group: "الوضع الفاتح" },
+    { label: "لون التمييز", token: "--accent-gold", group: "الوضع الفاتح" },
+    { label: "خلفية الموقع", token: "--site-bg", group: "الوضع الفاتح" },
+    { label: "خلفية البطاقات", token: "--card-bg", group: "الوضع الفاتح" },
+    { label: "لون النص", token: "--text-main", group: "الوضع الفاتح" },
+    { label: "الحدود", token: "--ui-border", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--dark-primary-ocean", group: "الوضع الداكن" },
     { label: "خلفية الموقع", token: "--dark-site-bg", group: "الوضع الداكن" },
     { label: "خلفية البطاقات", token: "--dark-card-bg", group: "الوضع الداكن" },
     { label: "لون النص", token: "--dark-text-main", group: "الوضع الداكن" },
     { label: "الحدود", token: "--dark-ui-border", group: "الوضع الداكن" },
   ],
   A2: [
-    { label: "اللون الأساسي", token: "--sp-primary", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--header-bg", group: "الوضع الفاتح" },
     { label: "اللون الثانوي", token: "--sp-secondary", group: "الوضع الفاتح" },
-    { label: "لون التمييز", token: "--sp-accent", group: "الوضع الفاتح" },
+    { label: "لون التمييز", token: "--accent-gold", group: "الوضع الفاتح" },
     { label: "اللون الذهبي", token: "--sp-premium", group: "الوضع الفاتح" },
-    { label: "خلفية الموقع", token: "--sp-page", group: "الوضع الفاتح" },
-    { label: "خلفية البطاقات", token: "--sp-surface", group: "الوضع الفاتح" },
-    { label: "لون النص", token: "--sp-text", group: "الوضع الفاتح" },
-    { label: "الحدود", token: "--sp-border", group: "الوضع الفاتح" },
-    { label: "اللون الأساسي", token: "--sp-dark-primary", group: "الوضع الداكن" },
-    { label: "خلفية الموقع", token: "--sp-dark-page", group: "الوضع الداكن" },
-    { label: "خلفية البطاقات", token: "--sp-dark-surface", group: "الوضع الداكن" },
-    { label: "لون النص", token: "--sp-dark-text", group: "الوضع الداكن" },
-    { label: "الحدود", token: "--sp-dark-border", group: "الوضع الداكن" },
+    { label: "خلفية الموقع", token: "--site-bg", group: "الوضع الفاتح" },
+    { label: "خلفية البطاقات", token: "--card-bg", group: "الوضع الفاتح" },
+    { label: "لون النص", token: "--text-main", group: "الوضع الفاتح" },
+    { label: "الحدود", token: "--ui-border", group: "الوضع الفاتح" },
+    { label: "اللون الأساسي", token: "--dark-header-bg", group: "الوضع الداكن" },
+    { label: "خلفية الموقع", token: "--dark-site-bg", group: "الوضع الداكن" },
+    { label: "خلفية البطاقات", token: "--dark-card-bg", group: "الوضع الداكن" },
+    { label: "لون النص", token: "--dark-text-main", group: "الوضع الداكن" },
+    { label: "الحدود", token: "--dark-ui-border", group: "الوضع الداكن" },
   ],
   B1: [
     { label: "اللون الأساسي", token: "--primary-ocean", group: "الوضع الفاتح" },
@@ -103,7 +104,6 @@ const designFieldsByProject: Record<ProjectId, { label: string; token: string; g
     { label: "الحدود", token: "--dark-border-color", group: "الوضع الداكن" },
   ],
 };
-
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
   switch (name) {

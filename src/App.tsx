@@ -328,7 +328,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         const next: ContentItem[] = [
           ...(result.content.lessons?.items || []).map((item: any) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "المستودع · website-url" })),
           ...(result.content.quizzes?.chapters || []).map((item: any) => ({ id: item.chapter, title: `اختبار ${item.chapter.toUpperCase()} · ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "المستودع · website-url" })),
-          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · website-url" })),\n          ...(result.content.dictionary?.chapters || []).map((item: any) => ({ id: item.id, title: `${item.title} · ${item.count} كلمة`, type: "dictionary" as const, project: activeProject, updated: "القاموس · website-url" })),
+          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · website-url" })),
+          ...(result.content.dictionary?.chapters || []).map((item: any) => ({ id: item.id, title: `${item.title} · ${item.count} كلمة`, type: "dictionary" as const, project: activeProject, updated: "القاموس · website-url" })),
         ];
         if (!controller.signal.aborted) setContentItems(next);
       } catch (error) { if (!controller.signal.aborted) setContentError(error instanceof Error ? error.message : "تعذر تحميل محتوى المشروع."); }
@@ -593,7 +594,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           invalid_lesson_payload: "بيانات الدرس غير مطابقة للهيكل المطلوب أو أن id لا يطابق المعرّف المستهدف.",
           invalid_quiz_payload: "بيانات الاختبار غير صحيحة. راجع الأسئلة والاختيارات والإجابة الصحيحة.",
           invalid_shortcuts_payload: "بيانات الشورتكات غير صحيحة. كل عنصر لازم يحتوي title و type.",
-          invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",\n          invalid_dictionary_payload: "بيانات القاموس غير صحيحة. راجع الكلمات والمعاني الألمانية والعربية.",
+          invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",
+          invalid_dictionary_payload: "بيانات القاموس غير صحيحة. راجع الكلمات والمعاني الألمانية والعربية.",
           draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
         };
         throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);

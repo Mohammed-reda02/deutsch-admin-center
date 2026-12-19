@@ -1,18 +1,18 @@
 import { requireOwner } from "../../server/owner-auth.js";
 
 const PROJECTS = Object.freeze({
-  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
+  A1: { repository: "spektrum-deutsch-a1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
   A2: { repository: "spektrum-deutsch-a2", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
   B1: { repository: "deutsch-spektrum-b1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
 });
 
-async function fetchJson(repository, branch, path) {
+async function fetchJson(repository, branch, path, type) {
   const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}?t=${Date.now()}`;
   const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("source_unavailable");
   const text = await response.text();
   if (text.length > 5_000_000) throw new Error("source_too_large");
-  try { return JSON.parse(text); } catch { throw new Error("source_invalid_json"); }
+  try {\n    if (type === "dictionary") {\n      const match = text.match(/^\\s*window\\.SPEKTRUM_DICTIONARY\\s*=\\s*([\\s\\S]*?)\\s*;?\\s*$/);\n      if (!match) throw new Error("source_invalid_dictionary");\n      return JSON.parse(match[1]);\n    }\n    return JSON.parse(text);\n  } catch { throw new Error("source_invalid_json"); }
 }
 
 export default async function handler(req, res) {
@@ -27,11 +27,11 @@ export default async function handler(req, res) {
     const id = typeof req.query?.id === "string" ? req.query.id : "";
     const project = PROJECTS[projectId];
     if (!project) return res.status(400).json({ error: "invalid_project" });
-    if (!["lessons", "quizzes", "shortcuts"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
+    if (!["lessons", "quizzes", "shortcuts", "dictionary"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
     if (!id || id.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(id)) return res.status(400).json({ error: "invalid_content_id" });
-    const data = await fetchJson(project.repository, project.branch, project.paths[type]);
+    const data = await fetchJson(project.repository, project.branch, project.paths[type], type);
     let item = null;
-    if (type === "lessons") {
+    if (type === "dictionary") {\n      if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");\n      item = data.chapters.find((chapter) => chapter?.id === id) ?? null;\n    } else if (type === "lessons") {
       if (!Array.isArray(data)) throw new Error("invalid_lessons_schema");
       item = data.find((lesson) => String(lesson?.id ?? lesson?.code ?? "") === id) ?? null;
     } else {

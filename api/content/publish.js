@@ -4,8 +4,8 @@ import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = Object.freeze({
   A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
-  A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
-  B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
+  A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
+  B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
 });
 const API_BASE = "https://api.github.com";
 const BRANCH = "website-url";

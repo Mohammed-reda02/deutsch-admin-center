@@ -39,10 +39,21 @@ export default async function handler(req, res) {
         name: event.displayName ?? null,
         projects: new Set(),
         lastSeen: null,
+        examResults: [],
       };
       current.projects.add(event.project);
       const createdAt = event.createdAt?.toDate?.().toISOString?.() ?? null;
       if (createdAt && (!current.lastSeen || createdAt > current.lastSeen)) current.lastSeen = createdAt;
+      if (event.type === "exam_completed") {
+        current.examResults.push({
+          project: event.project,
+          examId: event.metadata?.examId ?? null,
+          score: Number.isFinite(event.metadata?.score) ? event.metadata.score : null,
+          completedAt: createdAt,
+        });
+        current.examResults.sort((a, b) => String(b.completedAt || "").localeCompare(String(a.completedAt || "")));
+        current.examResults = current.examResults.slice(0, 5);
+      }
       studentsByUid.set(event.uid, current);
     }
 

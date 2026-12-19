@@ -6,12 +6,13 @@ const PROJECTS = Object.freeze({
   B1: { repository: "deutsch-spektrum-b1", branch: "website-url", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/b1-theme.css" } },
 });
 
-async function fetchJson(repository, branch, path, type) {
+async function fetchSource(repository, branch, path, type) {
   const url = "https://raw.githubusercontent.com/Mohammed-reda02/" + repository + "/" + branch + "/" + path + "?t=" + Date.now();
-  const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+  const response = await fetch(url, { cache: "no-store", headers: { Accept: "text/plain" }, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("source_unavailable");
   const text = await response.text();
   if (text.length > 5000000) throw new Error("source_too_large");
+  if (type === "design") return text;
   try {
     if (type === "dictionary") {
       const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
@@ -36,9 +37,16 @@ export default async function handler(req, res) {
     if (!project) return res.status(400).json({ error: "invalid_project" });
     if (!["lessons", "quizzes", "shortcuts", "dictionary", "design"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
     if (!id || id.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(id)) return res.status(400).json({ error: "invalid_content_id" });
-    const data = await fetchJson(project.repository, project.branch, project.paths[type], type);
+    const data = await fetchSource(project.repository, project.branch, project.paths[type], type);
     let item = null;
-    if (type === "dictionary") {
+    if (type === "design") {
+      if (id !== "theme" || typeof data !== "string") throw new Error("invalid_design_source");
+      const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
+      const block = blocks.reverse().find((match) => match[1].includes("--primary-ocean") && match[1].includes("--site-bg"));
+      if (!block) throw new Error("invalid_design_source");
+      const tokens = Object.fromEntries([...block[1].matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);/g)].map((match) => [match[1], match[2].trim()]));
+      item = { tokens, themeFile: project.paths.design };
+    } else if (type === "dictionary") {
       if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");
       item = data.chapters.find((chapter) => chapter?.id === id) ?? null;
     } else if (type === "lessons") {

@@ -227,6 +227,8 @@ export default async function handler(req, res) {
   if (!token) return res.status(503).json({ error: "github_token_not_configured" });
 
   const id = typeof req.body?.id === "string" ? req.body.id.trim() : "";
+  const expectedSourceSha = typeof req.body?.expectedSourceSha === "string" ? req.body.expectedSourceSha.trim() : "";
+  if (!/^[a-f0-9]{40}$/i.test(expectedSourceSha)) return res.status(400).json({ error: "missing_preview_revision" });
   if (!id || id.length > 128 || id.includes("/")) return res.status(400).json({ error: "invalid_draft_id" });
 
   const db = getFirebaseAdminFirestore();
@@ -255,6 +257,7 @@ export default async function handler(req, res) {
     const path = project.paths[draft.contentType];
     if (!path) fail(400, "invalid_content_type");
     const current = await readTargetFile(project.repository, path, token, draft.contentType);
+    if (current.sha !== expectedSourceSha) fail(409, "source_changed_since_preview");
     if (draft.contentType === "shortcuts") {
       const lessonSource = await readTargetFile(project.repository, project.paths.lessons, token);
       if (!validateShortcutRuleLinks(draft.payload, lessonSource.data, targetId)) {

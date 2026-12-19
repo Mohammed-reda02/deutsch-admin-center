@@ -7,11 +7,11 @@ const PROJECTS = Object.freeze({
 });
 
 async function fetchJson(repository, branch, path, type) {
-  const url = \`https://raw.githubusercontent.com/Mohammed-reda02/\${repository}/\${branch}/\${path}?t=\${Date.now()}\`;
+  const url = "https://raw.githubusercontent.com/Mohammed-reda02/" + repository + "/" + branch + "/" + path + "?t=" + Date.now();
   const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("source_unavailable");
   const text = await response.text();
-  if (text.length > 5_000_000) throw new Error("source_too_large");
+  if (text.length > 5000000) throw new Error("source_too_large");
   try {
     if (type === "dictionary") {
       const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
       if (item !== null && !Array.isArray(item)) throw new Error("invalid_content_schema");
     }
     if (item === null) return res.status(404).json({ error: "content_item_not_found" });
-    return res.status(200).json({ project: projectId, type, id, repository: \`Mohammed-reda02/\${project.repository}\`, branch: project.branch, item });
+    return res.status(200).json({ project: projectId, type, id, repository: "Mohammed-reda02/" + project.repository, branch: project.branch, item });
   } catch (error) {
     const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
     const code = error instanceof Error ? error.message : "content_read_failed";

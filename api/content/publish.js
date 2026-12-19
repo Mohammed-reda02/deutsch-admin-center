@@ -126,15 +126,15 @@ async function readTargetFile(repository, path, token, type) {
 function applyDraft(data, draft) {
   const { contentType, targetId, payload } = draft;
   if (contentType === "design") {
-    const allowedTokens = new Set(["--primary-ocean", "--secondary-sky", "--tertiary-mint", "--site-bg", "--card-bg", "--border-color", "--rule-bg", "--rule-border", "--rule-text", "--explain-bg", "--explain-border", "--explain-text", "--structure-bg", "--structure-border", "--structure-text", "--badge-red-bg", "--badge-red-border", "--badge-red-text", "--text-main", "--text-muted", "--dark-primary-ocean", "--dark-secondary-sky", "--dark-tertiary-mint", "--dark-site-bg", "--dark-card-bg", "--dark-border-color", "--dark-rule-bg", "--dark-rule-border", "--dark-rule-text", "--dark-explain-bg", "--dark-explain-border", "--dark-explain-text", "--dark-structure-bg", "--dark-structure-border", "--dark-structure-text", "--dark-badge-red-bg", "--dark-badge-red-border", "--dark-badge-red-text", "--dark-text-main", "--dark-text-muted"]);
     if (targetId !== "theme" || typeof data !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload) || !payload.tokens || typeof payload.tokens !== "object" || Array.isArray(payload.tokens)) fail(400, "invalid_design_payload");
     const entries = Object.entries(payload.tokens);
-    if (!entries.length || entries.some(([name, value]) => !allowedTokens.has(name) || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
+    if (!entries.length || entries.some(([name, value]) => typeof name !== "string" || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
     const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
-    const block = blocks.reverse().find((match) => match[1].includes("--primary-ocean") && match[1].includes("--site-bg"));
+    const block = blocks.reverse().find((match) => match[1].includes("--site-bg") && (match[1].includes("--primary-ocean") || match[1].includes("--header-bg")));
     if (!block) fail(502, "invalid_design_source");
     let body = block[1];
     for (const [name, value] of entries) {
+      if (!/^--[a-zA-Z0-9_-]+$/.test(name)) fail(400, "invalid_design_payload");
       const declaration = new RegExp("(" + name + "\\s*:\\s*)[^;]+;");
       if (!declaration.test(body)) fail(400, "unsupported_design_token");
       body = body.replace(declaration, "$1" + value + ";");

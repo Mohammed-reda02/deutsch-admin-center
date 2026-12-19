@@ -218,7 +218,8 @@ export default async function handler(req, res) {
     if (!project) fail(400, "invalid_project");
     const targetId = draft.targetId;
     if (
-      (draft.contentType === "lessons" || draft.contentType === "quizzes" || draft.contentType === "dictionary") && !validChapterId(targetId) ||\n      draft.contentType === "design" && targetId !== "theme" ||
+      (draft.contentType === "lessons" || draft.contentType === "quizzes" || draft.contentType === "dictionary") && !validChapterId(targetId) ||
+      draft.contentType === "design" && targetId !== "theme" ||
       draft.contentType === "shortcuts" && !(targetId === "general" || validChapterId(targetId))
     ) fail(400, "invalid_target_id");
 

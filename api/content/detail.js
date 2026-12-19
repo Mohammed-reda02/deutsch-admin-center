@@ -37,7 +37,8 @@ export default async function handler(req, res) {
     if (!project) return res.status(400).json({ error: "invalid_project" });
     if (!["lessons", "quizzes", "shortcuts", "dictionary", "design"].includes(type)) return res.status(400).json({ error: "invalid_content_type" });
     if (!id || id.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(id)) return res.status(400).json({ error: "invalid_content_id" });
-    const data = await fetchSource(project.repository, project.branch, project.paths[type], type);
+    const source = await fetchSource(project.repository, project.branch, project.paths[type], type);
+    const data = source.data;
     let item = null;
     if (type === "design") {
       if (id !== "theme" || typeof data !== "string") throw new Error("invalid_design_source");
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
       if (item !== null && !Array.isArray(item)) throw new Error("invalid_content_schema");
     }
     if (item === null) return res.status(404).json({ error: "content_item_not_found" });
-    return res.status(200).json({ project: projectId, type, id, repository: "Mohammed-reda02/" + project.repository, branch: project.branch, item });
+    return res.status(200).json({ project: projectId, type, id, repository: "Mohammed-reda02/" + project.repository, branch: project.branch, sourceSha: source.sha, item });
   } catch (error) {
     const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
     const code = error instanceof Error ? error.message : "content_read_failed";

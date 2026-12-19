@@ -381,3 +381,15 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 @media (max-width:1050px) { .analytics-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:760px) { .analytics-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .analytics-project-grid { grid-template-columns:1fr; } .analytics-student-main { flex-wrap:wrap; } .analytics-student-main time { width:100%; margin-right:49px; } .analytics-exam-results { margin-right:49px; margin-left:0; } .analytics-event-row time { display:none; } }
 @media (max-width:390px) { .analytics-kpi { padding:12px; } .analytics-kpi strong { font-size:23px; } .analytics-student-projects { width:100%; margin-right:49px; } }
+/* Live activity snapshot on the admin overview */
+.overview-analytics { margin:22px 0 28px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow); }
+.overview-analytics-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:15px; }
+.overview-analytics-head h2 { margin:0 0 4px; font-size:15px; color:var(--text); }
+.overview-analytics-head p { margin:0; font-size:10px; color:var(--muted); }
+.overview-analytics-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.overview-analytics-grid > div { padding:13px 15px; border-radius:11px; background:var(--page); }
+.overview-analytics-grid strong,.overview-analytics-grid span { display:block; }
+.overview-analytics-grid strong { font:800 23px Inter,sans-serif; color:var(--text); }
+.overview-analytics-grid span { margin-top:4px; color:var(--muted); font-size:10px; }
+.overview-analytics-empty { padding:14px; border-radius:10px; background:var(--page); color:var(--muted); font-size:11px; }
+@media (max-width:760px) { .overview-analytics { padding:14px; } .overview-analytics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .overview-analytics-head { align-items:flex-start; flex-direction:column; } }

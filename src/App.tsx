@@ -415,7 +415,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   }, [activePage, user]);
 
   useEffect(() => {
-    if (activePage !== "analytics") return;
+    if (activePage !== "analytics" && activePage !== "overview") return;
     const controller = new AbortController();
     setAnalyticsLoading(true);
     setAnalyticsError("");
@@ -917,6 +917,21 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             </div>
           </section>
 
+          <section className="overview-analytics">
+            <div className="overview-analytics-head">
+              <div><h2>نشاط الطلاب والموقع</h2><p>ملخص مباشر للأحداث التي وصلت من مواقع A1 وA2 وB1.</p></div>
+              <button className="text-button" onClick={() => setActivePage("analytics")}>تفاصيل الإحصائيات <Icon name="arrow" size={16}/></button>
+            </div>
+            {analyticsLoading && !analytics ? <div className="overview-analytics-empty">جارٍ تحميل بيانات النشاط...</div>
+              : analyticsError && !analytics ? <div className="overview-analytics-empty">{analyticsError}</div>
+              : analytics ? <div className="overview-analytics-grid">
+                <div><strong>{analytics.totals.uniqueVisitors}</strong><span>زوار مميزون</span></div>
+                <div><strong>{analytics.totals.activeStudents}</strong><span>طلاب نشطون</span></div>
+                <div><strong>{analytics.totals.login}</strong><span>تسجيلات دخول</span></div>
+                <div><strong>{analytics.totals.exam_completed}</strong><span>امتحانات مكتملة</span></div>
+              </div> : <div className="overview-analytics-empty">لا توجد بيانات نشاط متاحة حاليًا.</div>}
+          </section>
+
           <section className="section-heading">
             <div><h2>المشاريع التعليمية</h2><p>اختار المشروع اللي عايز تدير محتواه</p></div>
             <button className="text-button" onClick={() => setActivePage("content")}>عرض كل المحتوى <Icon name="arrow" size={16}/></button>
@@ -927,7 +942,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <article key={project.id} className={`project-card ${activeProject === project.id ? "focused" : ""}`}>
                 <div className="project-card-head">
                   <span className={`project-logo ${project.color}`}>{project.initials}</span>
-                  <span className="connection-state"><i/> جاهز للإدارة</span>
+                  <span className="connection-state"><i/> محتوى متصل</span>
                 </div>
                 <div className="project-title"><h3>{project.name}</h3><span>{project.level}</span></div>
                 <p className="project-description">{project.description}</p>

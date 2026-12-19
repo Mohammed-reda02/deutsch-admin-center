@@ -16,7 +16,7 @@ type ServerVerification =
   | { status: "failed"; message: string };
 
 type ProjectId = "A1" | "A2" | "B1";
-type ContentType = "all" | "lessons" | "quizzes" | "shortcuts" | "dictionary";
+type ContentType = "all" | "lessons" | "quizzes" | "shortcuts" | "dictionary" | "design";
 type DraftContentType = Exclude<ContentType, "all">;
 type ContentItem = { id: string; title: string; type: DraftContentType; project: ProjectId; updated: string };
 type DraftRecord = {

@@ -205,6 +205,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   const [publishError, setPublishError] = useState("");
   const [draftFormError, setDraftFormError] = useState("");
+  const [grammarRuleOptions, setGrammarRuleOptions] = useState<Array<{ num: number; title: string }>>([]);
+  const [grammarRuleOptionsError, setGrammarRuleOptionsError] = useState("");
   const [draftForm, setDraftForm] = useState({
     project: "A1" as ProjectId,
     contentType: "lessons" as DraftContentType,
@@ -360,6 +362,37 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   }, [selectedContent]);
 
   useEffect(() => {
+    if (!draftEditorOpen || draftForm.contentType !== "shortcuts" || !/^k(?:[1-9]|1[0-2])$/.test(draftForm.targetId)) {
+      setGrammarRuleOptions([]);
+      setGrammarRuleOptionsError("");
+      return;
+    }
+    const controller = new AbortController();
+    setGrammarRuleOptions([]);
+    setGrammarRuleOptionsError("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const params = new URLSearchParams({ project: draftForm.project, type: "lessons", id: draftForm.targetId });
+        const response = await fetch(`/api/content/detail?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null) as any;
+        if (!response.ok || !Array.isArray(result?.item?.rules)) throw new Error(result?.error || "تعذر تحميل قواعد الدرس.");
+        const options = result.item.rules
+          .filter((rule: any) => Number.isInteger(Number(rule?.num)) && Number(rule.num) > 0)
+          .map((rule: any) => ({ num: Number(rule.num), title: String(rule.titleAr || rule.titleDe || `قاعدة ${rule.num}`) }));
+        if (!controller.signal.aborted) setGrammarRuleOptions(options);
+      } catch (error) {
+        if (!controller.signal.aborted) setGrammarRuleOptionsError(error instanceof Error ? error.message : "تعذر تحميل قواعد الدرس.");
+      }
+    })();
+    return () => controller.abort();
+  }, [draftEditorOpen, draftForm.contentType, draftForm.project, draftForm.targetId, user]);
+
+  useEffect(() => {
     if (!selectedContent) return;
     const controller = new AbortController();
     setSelectedContentDetail(null); setDetailError(""); setDetailLoading(true);
@@ -425,6 +458,19 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     setDraftFormError("");
     setSelectedContent(null);
     setDraftEditorOpen(true);
+  }
+
+  function updateShortcutGrammarRule(index: number, value: string) {
+    try {
+      const payload = JSON.parse(draftForm.payloadText);
+      if (!Array.isArray(payload) || !payload[index] || typeof payload[index] !== "object") return;
+      const updated = payload.map((item: any, itemIndex: number) => itemIndex === index
+        ? { ...item, grammarRuleNum: value === "" ? null : Number(value) }
+        : item);
+      setDraftForm((current) => ({ ...current, payloadText: JSON.stringify(updated, null, 2) }));
+    } catch {
+      setDraftFormError("تعذر تحديث ربط القاعدة لأن بيانات الشورتكات غير صالحة.");
+    }
   }
 
   async function saveDraft() {
@@ -537,6 +583,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           invalid_lesson_payload: "بيانات الدرس غير مطابقة للهيكل المطلوب أو أن id لا يطابق المعرّف المستهدف.",
           invalid_quiz_payload: "بيانات الاختبار غير صحيحة. راجع الأسئلة والاختيارات والإجابة الصحيحة.",
           invalid_shortcuts_payload: "بيانات الشورتكات غير صحيحة. كل عنصر لازم يحتوي title و type.",
+          invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",
           draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
         };
         throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);
@@ -799,6 +846,27 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="draft-field">سبب التعديل (اختياري)
                 <input value={draftForm.reason} maxLength={1000} onChange={(event) => setDraftForm((current) => ({ ...current, reason: event.target.value }))} placeholder="مثال: تصحيح عنوان أو تحديث محتوى الدرس" />
               </label>
+              {draftForm.contentType === "shortcuts" && draftForm.targetId !== "general" && <section className="draft-field">
+                <strong>ربط الشورتكات بقاعدة Grammar</strong>
+                <p className="draft-help">اختار القاعدة اللي يظهر الاختصار بعدها، أو سيب الاختيار بدون ربط عشان يظهر ضمن شورتكات الدرس غير المرتبطة بقاعدة.</p>
+                {grammarRuleOptionsError && <div className="auth-error">{grammarRuleOptionsError}</div>}
+                {!grammarRuleOptionsError && grammarRuleOptions.length === 0 && <p className="draft-help">جارٍ تحميل قواعد الدرس أو لا توجد قواعد متاحة.</p>}
+                {(() => {
+                  try {
+                    const parsed = JSON.parse(draftForm.payloadText);
+                    if (!Array.isArray(parsed)) return <div className="auth-error">بيانات الشورتكات لازم تكون قائمة عناصر.</div>;
+                    return parsed.map((shortcut: any, index: number) => shortcut && typeof shortcut === "object" && !Array.isArray(shortcut) ? <label key={index} className="draft-field">
+                      {shortcut.title || `اختصار ${index + 1}`}
+                      <select value={shortcut.grammarRuleNum == null ? "" : String(shortcut.grammarRuleNum)} disabled={grammarRuleOptions.length === 0} onChange={(event) => updateShortcutGrammarRule(index, event.target.value)}>
+                        <option value="">بدون ربط بقاعدة</option>
+                        {grammarRuleOptions.map((rule) => <option key={rule.num} value={String(rule.num)}>{rule.num}. {rule.title}</option>)}
+                      </select>
+                    </label> : null);
+                  } catch {
+                    return <div className="auth-error">تعذر قراءة قائمة الشورتكات.</div>;
+                  }
+                })()}
+              </section>}
               <div className="draft-field">
                 <strong>محرر المحتوى</strong>
                 <p className="draft-help">عدّل الحقول والعناصر مباشرة. افتح الأقسام لإظهار القواعد والأمثلة والجداول والعناصر المتداخلة. المحتوى المنشور لا يتغير إلا بعد اعتماد المسودة ونشرها.</p>

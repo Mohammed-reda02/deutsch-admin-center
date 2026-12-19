@@ -12,7 +12,14 @@ async function fetchJson(repository, branch, path, type) {
   if (!response.ok) throw new Error("source_unavailable");
   const text = await response.text();
   if (text.length > 5_000_000) throw new Error("source_too_large");
-  try {\n    if (type === "dictionary") {\n      const match = text.match(/^\\s*window\\.SPEKTRUM_DICTIONARY\\s*=\\s*([\\s\\S]*?)\\s*;?\\s*$/);\n      if (!match) throw new Error("source_invalid_dictionary");\n      return JSON.parse(match[1]);\n    }\n    return JSON.parse(text);\n  } catch { throw new Error("source_invalid_json"); }
+  try {
+    if (type === "dictionary") {
+      const match = text.match(/^\\s*window\\.SPEKTRUM_DICTIONARY\\s*=\\s*([\\s\\S]*?)\\s*;?\\s*$/);
+      if (!match) throw new Error("source_invalid_dictionary");
+      return JSON.parse(match[1]);
+    }
+    return JSON.parse(text);
+  } catch { throw new Error("source_invalid_json"); }
 }
 
 export default async function handler(req, res) {

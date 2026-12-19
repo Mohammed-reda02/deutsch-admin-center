@@ -261,6 +261,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [activityEvents, setActivityEvents] = useState<any[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [projectSummaries, setProjectSummaries] = useState<Record<ProjectId, { lessons: number; quizzes: number; shortcuts: number }>>({} as any);
   const [draftEditorOpen, setDraftEditorOpen] = useState(false);
   const [draftEditingId, setDraftEditingId] = useState<string | null>(null);
@@ -406,6 +409,31 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         if (!controller.signal.aborted) setActivityError(error instanceof Error ? error.message : "تعذر تحميل سجل النشاط.");
       } finally {
         if (!controller.signal.aborted) setActivityLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [activePage, user]);
+
+  useEffect(() => {
+    if (activePage !== "analytics") return;
+    const controller = new AbortController();
+    setAnalyticsLoading(true);
+    setAnalyticsError("");
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const response = await fetch("/api/analytics/summary?project=ALL", {
+          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.totals) throw new Error(result?.error || "تعذر تحميل الإحصائيات.");
+        if (!controller.signal.aborted) setAnalytics(result);
+      } catch (error) {
+        if (!controller.signal.aborted) setAnalyticsError(error instanceof Error ? error.message : "تعذر تحميل الإحصائيات.");
+      } finally {
+        if (!controller.signal.aborted) setAnalyticsLoading(false);
       }
     })();
     return () => controller.abort();
@@ -817,6 +845,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <button className={activePage === "content" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("content")}><Icon name="book"/>إدارة المحتوى</button>
           <button className={activePage === "drafts" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("drafts")}><Icon name="plus"/>المسودات</button>
           <button className={activePage === "activity" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("activity")}><Icon name="chart"/>سجل النشاط</button>
+          <button className={activePage === "analytics" ? "nav-item active" : "nav-item"} onClick={() => setActivePage("analytics")}><Icon name="chart"/>إحصائيات الطلاب</button>
         </nav>
 
         <div className="sidebar-label projects-label">المشاريع</div>
@@ -842,7 +871,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "المسودات" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
+          <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "المسودات" : activePage === "activity" ? "سجل النشاط" : activePage === "analytics" ? "إحصائيات الطلاب" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
           <div className="topbar-actions">
             <span className="environment-pill"><i/>بيئة تجريبية</span>
             <div className="notification-wrap">
@@ -1009,6 +1038,27 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
               {draftNextCursor && !draftsLoading && <div className="panel-footer"><span>تم تحميل {drafts.length} مسودة</span><button className="text-button" onClick={() => setDraftPageCursor(draftNextCursor)}>تحميل مسودات أقدم</button></div>}
               {!draftNextCursor && <div className="panel-footer"><span>تم تحميل كل المسودات المتاحة ({drafts.length})</span><span>الحفظ لا ينشر تلقائيًا</span></div>}
+            </section>
+          </>}
+          {activePage === "analytics" && <>
+            <section className="content-panel">
+              <div className="panel-heading"><div><h2>إحصائيات الطلاب والموقع</h2><p>الأحداث التي وصلت إلى النظام المركزي من مواقع A1 وA2 وB1.</p></div><span className="demo-badge">Analytics</span></div>
+              {analyticsLoading ? <div className="empty-state">جارٍ تحميل الإحصائيات...</div>
+                : analyticsError ? <div className="empty-state draft-error">{analyticsError}</div>
+                : analytics ? <>
+                  <div className="project-metrics analytics-metrics">
+                    <div><strong>{analytics.totals.uniqueVisitors}</strong><span>زوار مميزون</span></div>
+                    <div><strong>{analytics.totals.activeStudents}</strong><span>طلاب مسجلون ظهر لهم نشاط</span></div>
+                    <div><strong>{analytics.totals.page_view}</strong><span>مشاهدات الصفحات</span></div>
+                    <div><strong>{analytics.totals.login}</strong><span>عمليات تسجيل الدخول</span></div>
+                    <div><strong>{analytics.totals.print_requested}</strong><span>طلبات الطباعة</span></div>
+                    <div><strong>{analytics.totals.exam_started}</strong><span>امتحانات بدأت</span></div>
+                    <div><strong>{analytics.totals.exam_completed}</strong><span>امتحانات انتهت</span></div>
+                  </div>
+                  <div className="panel-heading" style={{marginTop:24}}><div><h2>الطلاب الذين ظهر لهم نشاط</h2><p>الأسماء والبريد والمشاريع وآخر نشاط مسجل.</p></div></div>
+                  {analytics.students?.length ? <div className="activity-list">{analytics.students.map((student:any) => <div className="activity-entry" key={student.uid}><span className="activity-mark">●</span><div><strong>{student.name || "اسم غير متاح"}</strong><small>{student.email || student.uid} · {(student.projects || []).join("، ")}</small></div><span>{student.lastSeen ? new Date(student.lastSeen).toLocaleString("ar-EG") : "—"}</span></div>)}</div> : <div className="empty-state">لا توجد بيانات طلاب حتى الآن. ستظهر بعد ربط المواقع وإرسال أول الأحداث.</div>}
+                  <p className="muted-note" style={{marginTop:14}}>{analytics.note}</p>
+                </> : <div className="empty-state">لا توجد بيانات متاحة.</div>}
             </section>
           </>}
           {activePage === "activity" && <>

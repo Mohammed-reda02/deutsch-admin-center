@@ -18,6 +18,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "method_not_allowed" });
   }
 
+  // Browser-origin allowlist protects anonymous page/print events from arbitrary sites.
+  const allowedOrigins = (process.env.ANALYTICS_ALLOWED_ORIGINS || "")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  const origin = req.headers.origin;
+  if (!origin || !allowedOrigins.includes(origin)) {
+    return res.status(403).json({ error: "origin_not_allowed" });
+  }
+
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const project = typeof body.project === "string" ? body.project.toUpperCase() : "";
   const type = typeof body.type === "string" ? body.type : "";

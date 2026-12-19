@@ -51,7 +51,24 @@ function validateQuestions(payload) {
 function validateShortcuts(payload) {
   return Array.isArray(payload) && payload.every((item) =>
     item && typeof item === "object" && !Array.isArray(item) &&
-    typeof item.title === "string" && typeof item.type === "string"
+    typeof item.title === "string" && typeof item.type === "string" &&
+    (item.grammarRuleNum === undefined || item.grammarRuleNum === null ||
+      (Number.isInteger(item.grammarRuleNum) && item.grammarRuleNum > 0))
+  );
+}
+
+function validateShortcutRuleLinks(shortcuts, lessons, targetId) {
+  if (targetId === "general") {
+    return shortcuts.every((item) => item.grammarRuleNum == null);
+  }
+  if (!Array.isArray(lessons)) return false;
+  const lesson = lessons.find((item) => item?.id === targetId);
+  if (!lesson || !Array.isArray(lesson.rules)) return false;
+  const ruleNumbers = new Set(lesson.rules
+    .map((rule) => Number(rule?.num))
+    .filter((num) => Number.isInteger(num) && num > 0));
+  return shortcuts.every((item) =>
+    item.grammarRuleNum == null || ruleNumbers.has(item.grammarRuleNum)
   );
 }
 
@@ -171,6 +188,12 @@ export default async function handler(req, res) {
     const path = project.paths[draft.contentType];
     if (!path) fail(400, "invalid_content_type");
     const current = await readTargetFile(project.repository, path, token);
+    if (draft.contentType === "shortcuts") {
+      const lessonSource = await readTargetFile(project.repository, project.paths.lessons, token);
+      if (!validateShortcutRuleLinks(draft.payload, lessonSource.data, targetId)) {
+        fail(400, "invalid_shortcut_grammar_link");
+      }
+    }
     const updated = applyDraft(current.data, { ...draft, targetId });
     const content = Buffer.from(`${JSON.stringify(updated, null, 2)}\n`, "utf8").toString("base64");
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");

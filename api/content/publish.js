@@ -111,12 +111,30 @@ async function readTargetFile(repository, path, token, type) {
   }
   if (Buffer.byteLength(source, "utf8") > 5_000_000) fail(413, "source_too_large");
   let data;
-  try { data = JSON.parse(source); } catch { fail(502, "source_invalid_json"); }
+  try {
+    if (type === "dictionary") {
+      const match = source.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
+      if (!match) fail(502, "source_invalid_dictionary");
+      data = JSON.parse(match[1]);
+      if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) fail(502, "source_invalid_dictionary");
+    } else data = JSON.parse(source);
+  } catch { fail(502, "source_invalid_json"); }
   return { data, sha: result.sha };
 }
 
 function applyDraft(data, draft) {
   const { contentType, targetId, payload } = draft;
+  if (contentType === "dictionary") {
+    if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) fail(502, "source_invalid_dictionary");
+    const index = data.chapters.findIndex((chapter) => chapter?.id === targetId);
+    if (index < 0) fail(404, "target_content_not_found");
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) || !Array.isArray(payload.words) ||
+        !payload.words.every((word) => word && typeof word === "object" && !Array.isArray(word) && typeof word.word === "string" && Array.isArray(word.meanings) && word.meanings.every((meaning) => meaning && typeof meaning === "object" && typeof meaning.de === "string" && typeof meaning.ar === "string"))) {
+      fail(400, "invalid_dictionary_payload");
+    }
+    data.chapters[index] = { ...data.chapters[index], ...payload, id: targetId };
+    return data;
+  }
   if (contentType === "lessons") {
     if (!Array.isArray(data)) fail(502, "source_invalid_lessons");
     const index = data.findIndex((item) => item?.id === targetId);
@@ -195,7 +213,10 @@ export default async function handler(req, res) {
       }
     }
     const updated = applyDraft(current.data, { ...draft, targetId });
-    const content = Buffer.from(`${JSON.stringify(updated, null, 2)}\n`, "utf8").toString("base64");
+    const outputText = draft.contentType === "dictionary"
+      ? `window.SPEKTRUM_DICTIONARY = ${JSON.stringify(updated, null, 2)};\n`
+      : `${JSON.stringify(updated, null, 2)}\n`;
+    const content = Buffer.from(outputText, "utf8").toString("base64");
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const commit = await githubRequest(
       `/repos/Mohammed-reda02/${project.repository}/contents/${encodedPath}`,

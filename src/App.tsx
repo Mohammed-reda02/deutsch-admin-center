@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithRedirect, signOut, type User } from "firebase/auth";
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth } from "./firebase";
 
 type ServerIdentity = {
@@ -763,20 +763,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!auth) return;
-
-    void getRedirectResult(auth).catch((error) => {
-      const code = (error as { code?: string }).code;
-      const messages: Record<string, string> = {
-        "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
-        "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
-        "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
-      };
-      setAuthError(messages[code ?? ""] ?? `تعذر إكمال تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
-    });
-  }, []);
-
-  useEffect(() => {
     if (!authUser) {
       setServerVerification({ status: "idle" });
       return;
@@ -843,13 +829,18 @@ function App() {
     if (!auth) return;
     setAuthError("");
     try {
-      await signInWithRedirect(auth, new GoogleAuthProvider());
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await signInWithPopup(auth, provider);
     } catch (error) {
       const code = (error as { code?: string }).code;
       const messages: Record<string, string> = {
         "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
         "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
         "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
+        "auth/popup-blocked": "المتصفح منع نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة وحاول مرة أخرى.",
+        "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول قبل إكمال العملية.",
+        "auth/cancelled-popup-request": "تم إلغاء طلب تسجيل الدخول السابق. حاول مرة أخرى.",
       };
       setAuthError(messages[code ?? ""] ?? `تعذر بدء تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
     }

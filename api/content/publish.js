@@ -3,7 +3,7 @@ import { requireOwner } from "../../server/owner-auth.js";
 import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = Object.freeze({
-  A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
+  A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/spektrum-redesign.css" } },
   A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
   B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
 });
@@ -199,7 +199,7 @@ export default async function handler(req, res) {
     if (!project) fail(400, "invalid_project");
     const targetId = draft.targetId;
     if (
-      (draft.contentType === "lessons" || draft.contentType === "quizzes" || draft.contentType === "dictionary") && !validChapterId(targetId) ||
+      (draft.contentType === "lessons" || draft.contentType === "quizzes" || draft.contentType === "dictionary") && !validChapterId(targetId) ||\n      draft.contentType === "design" && targetId !== "theme" ||
       draft.contentType === "shortcuts" && !(targetId === "general" || validChapterId(targetId))
     ) fail(400, "invalid_target_id");
 

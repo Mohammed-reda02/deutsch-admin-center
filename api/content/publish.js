@@ -130,7 +130,7 @@ function applyDraft(data, draft) {
     const entries = Object.entries(payload.tokens);
     if (!entries.length || entries.some(([name, value]) => typeof name !== "string" || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
     const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
-    const block = blocks.reverse().find((match) => match[1].includes("--site-bg") && match[1].includes("--dark-site-bg"));
+    const block = blocks.find((match) => match[1].includes("--site-bg") && match[1].includes("--dark-site-bg"));
     if (!block) fail(502, "invalid_design_source");
     let body = block[1];
     for (const [name, value] of entries) {

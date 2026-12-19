@@ -19,13 +19,13 @@ async function fetchSource(repository, branch, path, type) {
   if (result?.type !== "file" || typeof result.sha !== "string" || typeof result.content !== "string") {
     throw new Error("source_unavailable");
   }
-  const text = Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8");
+  const text = Buffer.from(result.content.replace(/\s/g, ""), "base64").toString("utf8");
   if (text.length > 5000000) throw new Error("source_too_large");
   if (type === "design") return { data: text, sha: result.sha };
   try {
     let data;
     if (type === "dictionary") {
-      const match = text.match(/^\\s*window\\.SPEKTRUM_DICTIONARY\\s*=\\s*([\\s\\S]*?)\\s*;?\\s*$/);
+      const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
       if (!match) throw new Error("source_invalid_dictionary");
       data = JSON.parse(match[1]);
     } else data = JSON.parse(text);

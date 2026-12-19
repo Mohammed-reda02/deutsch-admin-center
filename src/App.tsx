@@ -579,7 +579,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <section className="content-panel">
             <div className="panel-heading">
               <div><h2>المحتوى الأخير</h2><p>{`نظرة سريعة على العناصر داخل ${selectedProject.id}`}</p></div>
-              <span className="demo-badge">بيانات تجريبية</span>
+              <span className="demo-badge">مصدر مباشر</span>
             </div>
             <div className="content-toolbar">
               <div className="filter-tabs" role="group" aria-label="نوع المحتوى">
@@ -597,7 +597,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </div>
               )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
             </div>
-            <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
+            <div className="panel-footer"><span>المحتوى مقروء مباشرة من GitHub</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
           </section>
 
 
@@ -625,7 +625,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </div>
               )) : <div className="empty-state">مفيش عناصر مطابقة للبحث في المشروع ده.</div>}
             </div>
-            <div className="panel-footer"><span>المعروض من بيانات توضيحية فقط</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
+            <div className="panel-footer"><span>المحتوى مقروء مباشرة من GitHub</span><button onClick={() => setActivePage("content")}>فتح إدارة المحتوى <Icon name="arrow" size={15}/></button></div>
           </section>
 
 
@@ -650,7 +650,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               {publishError && <div className="auth-error" role="alert">{publishError}</div>}
               <div className="draft-list">
                 {draftsLoading ? <div className="empty-state">جارٍ تحميل المسودات...</div>
-                  : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => setDraftReload((value) => value + 1)}>إعادة المحاولة</button></div>
+                  : draftsError ? <div className="empty-state draft-error">{draftsError}<button className="text-button" onClick={() => { setDraftPageCursor(null); setDrafts([]); setDraftReload((value) => value + 1); }}>إعادة المحاولة</button></div>
                   : visibleDrafts.length ? visibleDrafts.map((draft) => (
                     <article className="draft-card" key={draft.id}>
                       <div className="draft-card-main">
@@ -685,7 +685,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </section>
           </>}
           {activePage === "settings" && <>
-          <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">تسجيل الدخول، صلاحيات المالك، ومزامنة الإعدادات ستُضاف في مرحلة الـBackend بعد موافقتك.</div></section>
+          <section className="standalone-panel settings-panel"><div className="panel-heading"><div><h2>الإعدادات</h2><p>تفضيلات محلية لهذا المتصفح فقط، وليست محفوظة على الخادم.</p></div><span className="demo-badge">محلي</span></div><div className="setting-row"><div><strong>الإشعارات داخل الواجهة</strong><small>إظهار مؤشر الإشعارات التجريبية.</small></div><button className={notificationsEnabled ? "toggle-switch on" : "toggle-switch"} aria-pressed={notificationsEnabled} onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}><span/></button></div><div className="setting-row"><div><strong>عرض مضغوط للمحتوى</strong><small>تقليل المسافات بين عناصر قائمة المحتوى.</small></div><button className={compactView ? "toggle-switch on" : "toggle-switch"} aria-pressed={compactView} onClick={() => { const next = !compactView; setCompactView(next); localStorage.setItem("dca-compact", next ? "on" : "off"); }}><span/></button></div><div className="settings-note">التفضيلات دي محفوظة على المتصفح الحالي فقط، ومش بتنتقل تلقائيًا لأجهزة أو متصفحات تانية.</div></section>
           </>}
           {draftEditorOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !draftSaving) setDraftEditorOpen(false); }}>
             <section className="content-detail-modal draft-editor-modal" role="dialog" aria-modal="true" aria-labelledby="draft-editor-title">

@@ -3,7 +3,7 @@ import { requireOwner } from "../../server/owner-auth.js";
 import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = Object.freeze({
-  A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
+  A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
   A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
   B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json" } },
 });
@@ -94,7 +94,7 @@ async function githubRequest(path, token, options = {}) {
   return result;
 }
 
-async function readTargetFile(repository, path, token) {
+async function readTargetFile(repository, path, token, type) {
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const result = await githubRequest(
     `/repos/Mohammed-reda02/${repository}/contents/${encodedPath}?ref=${BRANCH}`,
@@ -181,13 +181,13 @@ export default async function handler(req, res) {
     if (!project) fail(400, "invalid_project");
     const targetId = draft.targetId;
     if (
-      (draft.contentType === "lessons" || draft.contentType === "quizzes") && !validChapterId(targetId) ||
+      (draft.contentType === "lessons" || draft.contentType === "quizzes" || draft.contentType === "dictionary") && !validChapterId(targetId) ||
       draft.contentType === "shortcuts" && !(targetId === "general" || validChapterId(targetId))
     ) fail(400, "invalid_target_id");
 
     const path = project.paths[draft.contentType];
     if (!path) fail(400, "invalid_content_type");
-    const current = await readTargetFile(project.repository, path, token);
+    const current = await readTargetFile(project.repository, path, token, draft.contentType);
     if (draft.contentType === "shortcuts") {
       const lessonSource = await readTargetFile(project.repository, project.paths.lessons, token);
       if (!validateShortcutRuleLinks(draft.payload, lessonSource.data, targetId)) {

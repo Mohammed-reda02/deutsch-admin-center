@@ -102,6 +102,47 @@ function ContentPreview({ type, detail }: { type: DraftContentType; detail: any 
   </article>)}</div>;
 }
 
+function JsonValueEditor({ value, onChange, path = "المحتوى", root = false }: { value: any; onChange: (value: any) => void; path?: string; root?: boolean }) {
+  const panelStyle = { border: "1px solid var(--border, #dce3e8)", borderRadius: 10, padding: 10, margin: "8px 0", minWidth: 0 } as const;
+  const controlStyle = { width: "100%", boxSizing: "border-box" as const, padding: "9px 10px", border: "1px solid var(--border, #dce3e8)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit", font: "inherit" };
+  if (Array.isArray(value)) {
+    const template = value.length ? value[0] : {};
+    const makeItem = () => Array.isArray(template) ? [] : template && typeof template === "object" ? JSON.parse(JSON.stringify(template)) : typeof template === "number" ? 0 : typeof template === "boolean" ? false : typeof template === "string" ? "" : {};
+    return <details open={root} style={panelStyle}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path} <small>({value.length} عناصر)</small></summary>
+      <div style={{ paddingTop: 8 }}>
+        {value.map((item, index) => <div key={index} style={{ borderTop: "1px solid var(--border, #e5e7eb)", paddingTop: 8, marginTop: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong>{path} · {index + 1}</strong>
+            <button type="button" className="auth-signout-button" onClick={() => onChange(value.filter((_: any, i: number) => i !== index))}>حذف العنصر</button>
+          </div>
+          <JsonValueEditor value={item} path={`عنصر ${index + 1}`} onChange={(next) => onChange(value.map((entry: any, i: number) => i === index ? next : entry))} />
+        </div>)}
+        <button type="button" className="auth-signout-button" style={{ marginTop: 10 }} onClick={() => onChange([...value, makeItem()])}>+ إضافة عنصر</button>
+      </div>
+    </details>;
+  }
+  if (value && typeof value === "object") {
+    return <details open={root} style={panelStyle}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path}</summary>
+      <div style={{ paddingTop: 8 }}>
+        {Object.entries(value).map(([key, entry]) => <div key={key} style={{ margin: "10px 0" }}>
+          <JsonValueEditor value={entry} path={key} onChange={(next) => onChange({ ...value, [key]: next })} />
+        </div>)}
+        <button type="button" className="auth-signout-button" onClick={() => {
+          const key = window.prompt("اسم الحقل الجديد");
+          if (key && key.trim() && !Object.prototype.hasOwnProperty.call(value, key.trim())) onChange({ ...value, [key.trim()]: "" });
+        }}>+ إضافة حقل</button>
+      </div>
+    </details>;
+  }
+  if (typeof value === "boolean") return <label className="draft-field" style={{ display: "flex", alignItems: "center", gap: 10 }}><span>{path}</span><input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} /></label>;
+  if (typeof value === "number") return <label className="draft-field">{path}<input style={controlStyle} type="number" value={value} onChange={(event) => onChange(event.target.value === "" ? 0 : Number(event.target.value))} /></label>;
+  return <label className="draft-field">{path}{typeof value === "string" && (value.length > 100 || value.includes("\n")) ?
+    <textarea style={controlStyle} rows={Math.min(8, Math.max(3, value.split("\n").length))} value={value} onChange={(event) => onChange(event.target.value)} /> :
+    <input style={controlStyle} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />}</label>;
+}
+
 function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [activeProject, setActiveProject] = useState<ProjectId>("A1");
   const [contentType, setContentType] = useState<ContentType>("all");
@@ -729,9 +770,18 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <label className="draft-field">سبب التعديل (اختياري)
                 <input value={draftForm.reason} maxLength={1000} onChange={(event) => setDraftForm((current) => ({ ...current, reason: event.target.value }))} placeholder="مثال: تصحيح عنوان أو تحديث محتوى الدرس" />
               </label>
-              <label className="draft-field">بيانات المحتوى بصيغة JSON
-                <textarea dir="ltr" spellCheck={false} value={draftForm.payloadText} onChange={(event) => setDraftForm((current) => ({ ...current, payloadText: event.target.value }))} rows={10} />
-              </label>
+              <div className="draft-field">
+                <strong>محرر المحتوى</strong>
+                <p className="draft-help">عدّل الحقول والعناصر مباشرة. افتح الأقسام لإظهار القواعد والأمثلة والجداول والعناصر المتداخلة. المحتوى المنشور لا يتغير إلا بعد اعتماد المسودة ونشرها.</p>
+                {(() => {
+                  try {
+                    const parsed = JSON.parse(draftForm.payloadText);
+                    return <JsonValueEditor value={parsed} root onChange={(value) => setDraftForm((current) => ({ ...current, payloadText: JSON.stringify(value, null, 2) }))} />;
+                  } catch {
+                    return <div className="auth-error">تعذر قراءة بيانات المسودة الحالية.</div>;
+                  }
+                })()}
+              </div>
               <p className="draft-help">الدرس والاختبار: استخدم k1 إلى k12. الشورتكات: استخدم general أو k1 إلى k12. النشر يحدّث العنصر المحدد فقط في ملف JSON على website-url.</p>
               {draftFormError && <div className="auth-error">{draftFormError}</div>}
               <div className="draft-editor-actions">

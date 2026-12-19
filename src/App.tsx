@@ -245,6 +245,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [compactView, setCompactView] = useState(() => localStorage.getItem("dca-compact") === "on");
   const [designValues, setDesignValues] = useState<Record<string, string>>({});
   const [designOriginal, setDesignOriginal] = useState<Record<string, string>>({});
+  const [designTypography, setDesignTypography] = useState({ ui: "Inter", arabic: "Cairo", german: "Inter", scale: 1 });
+  const [designTypographyOriginal, setDesignTypographyOriginal] = useState({ ui: "Inter", arabic: "Cairo", german: "Inter", scale: 1 });
   const [designLoading, setDesignLoading] = useState(false);
   const [designSaving, setDesignSaving] = useState(false);
   const [designError, setDesignError] = useState("");
@@ -284,6 +286,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     setDesignLoading(true);
     setDesignValues({});
     setDesignOriginal({});
+    setDesignTypography({ ui: "Inter", arabic: "Cairo", german: "Inter", scale: 1 });
+    setDesignTypographyOriginal({ ui: "Inter", arabic: "Cairo", german: "Inter", scale: 1 });
     setDesignError("");
     setDesignMessage("");
     void (async () => {
@@ -300,6 +304,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         if (!controller.signal.aborted) {
           setDesignValues(result.item.tokens);
           setDesignOriginal(result.item.tokens);
+          const typography = result.item.typography || { ui: "Inter", arabic: "Cairo", german: "Inter", scale: 1 };
+          setDesignTypography(typography);
+          setDesignTypographyOriginal(typography);
         }
       } catch (error) {
         if (!controller.signal.aborted) setDesignError(error instanceof Error ? error.message : "تعذر تحميل إعدادات التصميم.");
@@ -525,7 +532,10 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     const changed = Object.fromEntries(fields
       .filter((field) => designValues[field.token] && designValues[field.token] !== designOriginal[field.token])
       .map((field) => [field.token, designValues[field.token]]));
-    if (!Object.keys(changed).length) {
+    const typographyChanged = Object.fromEntries(
+      Object.entries(designTypography).filter(([key, value]) => value !== (designTypographyOriginal as any)[key])
+    );
+    if (!Object.keys(changed).length && !Object.keys(typographyChanged).length) {
       setDesignMessage("مفيش تغييرات جديدة للحفظ.");
       return;
     }
@@ -540,8 +550,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           contentType: "design",
           targetId: "theme",
           title: `تعديل تصميم ${activeProject}`,
-          reason: "تعديل ألوان الوضع الفاتح والداكن من إعدادات Dashboard.",
-          payload: { tokens: changed },
+          reason: "تعديل الألوان والخطوط وأحجامها من إعدادات Dashboard.",
+          payload: { tokens: changed, typography: typographyChanged },
         }),
       });
       const result = await response.json().catch(() => null) as any;
@@ -957,6 +967,23 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <div className="design-project-switch">{projects.map((project) => <button key={project.id} className={activeProject === project.id ? "selected" : ""} onClick={() => setActiveProject(project.id)}>{project.name}</button>)}</div>
             {designLoading ? <p className="settings-note">جاري تحميل ألوان المشروع...</p> : designError && !Object.keys(designValues).length ? <p className="draft-error">{designError}</p> : <>
               {["الوضع الفاتح", "الوضع الداكن"].map((group) => <div className="design-group" key={group}><h3>{group}</h3><div className="design-color-grid">{designFieldsByProject[activeProject].filter((field) => field.group === group).map((field) => <label className="design-color-field" key={field.token}><span>{field.label}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(designValues[field.token] || "") ? designValues[field.token] : "#ffffff"} onChange={(event) => setDesignValues((current) => ({ ...current, [field.token]: event.target.value }))}/><code dir="ltr">{designValues[field.token] || "—"}</code></label>)}</div></div>)}
+              <div className="design-group"><h3>الخطوط وأحجامها</h3>
+                <div className="design-typography-grid">
+                  <label>خط واجهة الموقع
+                    <select value={designTypography.ui} onChange={(event) => setDesignTypography((current) => ({ ...current, ui: event.target.value }))}><option>Inter</option><option>Cairo</option><option>Arial</option></select>
+                  </label>
+                  <label>الخط العربي
+                    <select value={designTypography.arabic} onChange={(event) => setDesignTypography((current) => ({ ...current, arabic: event.target.value }))}><option>Cairo</option><option>Inter</option><option>Arial</option></select>
+                  </label>
+                  <label>الخط الألماني
+                    <select value={designTypography.german} onChange={(event) => setDesignTypography((current) => ({ ...current, german: event.target.value }))}><option>Inter</option><option>Cairo</option><option>Arial</option></select>
+                  </label>
+                  <label>حجم الخط العام · {Math.round(designTypography.scale * 100)}%
+                    <input type="range" min="0.85" max="1.2" step="0.05" value={designTypography.scale} onChange={(event) => setDesignTypography((current) => ({ ...current, scale: Number(event.target.value) }))}/>
+                  </label>
+                </div>
+                <p className="settings-note">تغيير الخط العام والعربي والألماني، ومقياس أحجام الخطوط النسبية. لا يتم تغيير مواضع ADLaM.</p>
+              </div>
               {designError && <p className="draft-error">{designError}</p>}
               {designMessage && <p className="settings-note">{designMessage}</p>}
               <div className="draft-editor-actions"><button className="primary-button" disabled={designLoading || designSaving} onClick={saveDesignDraft}>{designSaving ? "جاري الحفظ..." : "حفظ التغييرات كمسودة"}</button></div>

@@ -112,9 +112,13 @@ function JsonValueEditor({ value, onChange, path = "المحتوى", root = fals
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path} <small>({value.length} عناصر)</small></summary>
       <div style={{ paddingTop: 8 }}>
         {value.map((item, index) => <div key={index} style={{ borderTop: "1px solid var(--border, #e5e7eb)", paddingTop: 8, marginTop: 8 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <strong>{path} · {index + 1}</strong>
-            <button type="button" className="auth-signout-button" onClick={() => onChange(value.filter((_: any, i: number) => i !== index))}>حذف العنصر</button>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button type="button" className="auth-signout-button" disabled={index === 0} aria-label={`نقل العنصر ${index + 1} لأعلى`} onClick={() => onChange(value.map((entry: any, i: number) => i === index - 1 ? value[index] : i === index ? value[index - 1] : entry))}>↑ لأعلى</button>
+              <button type="button" className="auth-signout-button" disabled={index === value.length - 1} aria-label={`نقل العنصر ${index + 1} لأسفل`} onClick={() => onChange(value.map((entry: any, i: number) => i === index ? value[index + 1] : i === index + 1 ? value[index] : entry))}>↓ لأسفل</button>
+              <button type="button" className="auth-signout-button" onClick={() => onChange(value.filter((_: any, i: number) => i !== index))}>حذف العنصر</button>
+            </div>
           </div>
           <JsonValueEditor value={item} path={`عنصر ${index + 1}`} onChange={(next) => onChange(value.map((entry: any, i: number) => i === index ? next : entry))} />
         </div>)}

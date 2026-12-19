@@ -341,6 +341,22 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     setDraftEditorOpen(true);
   }
 
+  function openDraftFromContent() {
+    if (!selectedContent || selectedContentDetail === null || selectedContentDetail === undefined) return;
+    setDraftEditingId(null);
+    setDraftForm({
+      project: selectedContent.project,
+      contentType: selectedContent.type,
+      targetId: selectedContent.id,
+      title: `تعديل: ${selectedContent.title}`,
+      reason: "تعديل من محرر المحتوى المركزي.",
+      payloadText: JSON.stringify(selectedContentDetail, null, 2),
+    });
+    setDraftFormError("");
+    setSelectedContent(null);
+    setDraftEditorOpen(true);
+  }
+
   async function saveDraft() {
     setDraftFormError("");
     let payload: unknown;
@@ -724,7 +740,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               </div>
             </section>
           </div>}
-          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">معاينة من المستودع · website-url</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الصلاحية</dt><dd>قراءة فقط · دون تعديل المحتوى المنشور</dd></div></dl>{detailLoading ? <p>جارٍ تحميل التفاصيل...</p> : detailError ? <p className="auth-error">{detailError}</p> : selectedContentDetail ? <ContentPreview type={selectedContent.type} detail={selectedContentDetail}/> : <p>لا توجد تفاصيل متاحة لهذا العنصر.</p>}<button className="primary-button" onClick={() => setSelectedContent(null)}>إغلاق التفاصيل</button></section></div>}
+          {selectedContent && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedContent(null); }}><section className="content-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" aria-label="إغلاق" onClick={() => setSelectedContent(null)}>×</button><span className={`content-type-icon ${selectedContent.type}`}>{selectedContent.type === "lessons" ? "▤" : selectedContent.type === "quizzes" ? "✓" : "⌘"}</span><div className="eyebrow">معاينة من المستودع · website-url</div><h2 id="detail-title">{selectedContent.title}</h2><dl><div><dt>المشروع</dt><dd>{selectedContent.project}</dd></div><div><dt>النوع</dt><dd>{contentLabels[selectedContent.type]}</dd></div><div><dt>المعرّف</dt><dd>{selectedContent.id}</dd></div><div><dt>الحالة</dt><dd>المحتوى المنشور لا يتغير أثناء التحرير</dd></div></dl>{detailLoading ? <p>جارٍ تحميل التفاصيل...</p> : detailError ? <p className="auth-error">{detailError}</p> : selectedContentDetail ? <ContentPreview type={selectedContent.type} detail={selectedContentDetail}/> : <p>لا توجد تفاصيل متاحة لهذا العنصر.</p>}<div className="draft-editor-actions"><button className="auth-signout-button" onClick={() => setSelectedContent(null)}>إغلاق</button><button className="primary-button" disabled={detailLoading || Boolean(detailError) || selectedContentDetail === null || selectedContentDetail === undefined} onClick={openDraftFromContent}>فتح في محرر التعديلات</button></div></section></div>}
           <footer className="page-footer"><span>Deutsch Admin Center</span><span>الإصدار الأول · واجهة تجريبية فقط</span></footer>
         </div>
       </main>

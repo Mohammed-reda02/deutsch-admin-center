@@ -329,3 +329,9 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
 .design-color-field { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px 12px; padding:11px; border:1px solid var(--line); border-radius:10px; background:var(--page); color:var(--text); font-size:11px; font-weight:700; }
 .design-color-field input[type="color"] { width:40px; height:32px; padding:2px; border:1px solid var(--line); border-radius:7px; background:var(--surface); cursor:pointer; }
 .design-color-field code { grid-column:1/-1; color:var(--muted); font-size:10px; font-weight:500; direction:ltr; text-align:left; }
+
+
+.design-typography-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+.design-typography-grid label { display:grid; gap:7px; color:var(--muted); font-size:11px; font-weight:700; }
+.design-typography-grid select { width:100%; min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--page); color:var(--text); font:inherit; }
+.design-typography-grid input[type="range"] { width:100%; accent-color:var(--primary); }

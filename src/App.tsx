@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithRedirect, signOut, type User } from "firebase/auth";
 import { auth } from "./firebase";
 
 type ServerIdentity = {
@@ -763,6 +763,20 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!auth) return;
+
+    void getRedirectResult(auth).catch((error) => {
+      const code = (error as { code?: string }).code;
+      const messages: Record<string, string> = {
+        "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
+        "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
+        "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
+      };
+      setAuthError(messages[code ?? ""] ?? `تعذر إكمال تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
+    });
+  }, []);
+
+  useEffect(() => {
     if (!authUser) {
       setServerVerification({ status: "idle" });
       return;
@@ -829,16 +843,15 @@ function App() {
     if (!auth) return;
     setAuthError("");
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      await signInWithRedirect(auth, new GoogleAuthProvider());
     } catch (error) {
       const code = (error as { code?: string }).code;
       const messages: Record<string, string> = {
-        "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول قبل اكتمال العملية.",
         "auth/unauthorized-domain": "الدومين الحالي غير مضاف إلى Authorized domains في Firebase Authentication.",
         "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
         "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
       };
-      setAuthError(messages[code ?? ""] ?? `تعذر تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
+      setAuthError(messages[code ?? ""] ?? `تعذر بدء تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
     }
   }
 

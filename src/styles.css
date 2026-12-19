@@ -318,3 +318,14 @@ h1 { font-size: 25px; line-height: 1.5; margin: 5px 0 2px; font-weight: 800; let
   .draft-form-grid { grid-template-columns: 1fr; gap: 0; }
   .draft-editor-modal { padding: 22px 17px; }
 }
+
+
+.design-project-switch { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px; }
+.design-project-switch button { border:1px solid var(--line); border-radius:9px; padding:9px 13px; background:var(--surface); color:var(--muted); font-size:11px; font-weight:700; }
+.design-project-switch button.selected { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+.design-group { margin:20px 0; padding-top:15px; border-top:1px solid var(--line); }
+.design-group h3 { margin:0 0 12px; color:var(--text); font-size:13px; }
+.design-color-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+.design-color-field { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px 12px; padding:11px; border:1px solid var(--line); border-radius:10px; background:var(--page); color:var(--text); font-size:11px; font-weight:700; }
+.design-color-field input[type="color"] { width:40px; height:32px; padding:2px; border:1px solid var(--line); border-radius:7px; background:var(--surface); cursor:pointer; }
+.design-color-field code { grid-column:1/-1; color:var(--muted); font-size:10px; font-weight:500; direction:ltr; text-align:left; }

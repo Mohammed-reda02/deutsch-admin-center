@@ -3,7 +3,7 @@ import { requireOwner } from "../../server/owner-auth.js";
 import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = new Set(["A1", "A2", "B1"]);
-const CONTENT_TYPES = new Set(["lessons", "quizzes", "shortcuts"]);
+const CONTENT_TYPES = new Set(["lessons", "quizzes", "shortcuts", "dictionary"]);
 const MAX_PAYLOAD_BYTES = 1_000_000;
 const MAX_LIST_LIMIT = 50;
 

@@ -783,7 +783,9 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       setPreviewDraft(null);
       setPreviewCurrent(null);
     } catch (error) {
-      setPublishError(error instanceof Error ? error.message : "تعذر نشر المسودة.");
+      const message = error instanceof Error ? error.message : "تعذر نشر المسودة.";
+      setPublishError(message);
+      setPreviewError(message);
     } finally {
       setPublishingDraftId(null);
     }
@@ -1050,7 +1052,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               {previewLoading ? <div className="empty-state">جاري تحميل النسخة الحالية من GitHub...</div>
                 : previewError ? <div className="auth-error" role="alert">{previewError}</div>
                 : <>
-                  <div className="draft-review-notice">راجع الفرق بين النسخة المنشورة والمسودة. لن يتغير الموقع قبل الضغط على «تأكيد النشر».</div>
+                  {publishError && <div className="auth-error" role="alert">{publishError}</div>}\n                  <div className="draft-review-notice">راجع الفرق بين النسخة المنشورة والمسودة. لن يتغير الموقع قبل الضغط على «تأكيد النشر».</div>
                   <div className="draft-review-columns">
                     <div><h3>النسخة الحالية</h3><pre dir="ltr">{JSON.stringify(previewCurrent, null, 2)}</pre></div>
                     <div><h3>بعد تطبيق المسودة</h3><pre dir="ltr">{JSON.stringify(getDraftPreviewValue(previewDraft), null, 2)}</pre></div>

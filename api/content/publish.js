@@ -126,22 +126,51 @@ async function readTargetFile(repository, path, token, type) {
 function applyDraft(data, draft) {
   const { contentType, targetId, payload } = draft;
   if (contentType === "design") {
-    if (targetId !== "theme" || typeof data !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload) || !payload.tokens || typeof payload.tokens !== "object" || Array.isArray(payload.tokens)) fail(400, "invalid_design_payload");
-    const entries = Object.entries(payload.tokens);
-    if (!entries.length || entries.some(([name, value]) => typeof name !== "string" || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
+    if (targetId !== "theme" || typeof data !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload)) fail(400, "invalid_design_payload");
+    const colorTokens = payload.tokens && typeof payload.tokens === "object" && !Array.isArray(payload.tokens) ? Object.entries(payload.tokens) : [];
+    const typography = payload.typography && typeof payload.typography === "object" && !Array.isArray(payload.typography) ? payload.typography : null;
+    if (!colorTokens.length && !typography) fail(400, "invalid_design_payload");
+    if (colorTokens.some(([name, value]) => typeof name !== "string" || !/^--[a-zA-Z0-9_-]+$/.test(name) || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
     const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
     const block = blocks.find((match) => match[1].includes("--site-bg") && match[1].includes("--dark-site-bg"));
     if (!block) fail(502, "invalid_design_source");
     let body = block[1];
-    for (const [name, value] of entries) {
-      if (!/^--[a-zA-Z0-9_-]+$/.test(name)) fail(400, "invalid_design_payload");
+    for (const [name, value] of colorTokens) {
       const declaration = new RegExp("(" + name + "\\s*:\\s*)[^;]+;");
       if (!declaration.test(body)) fail(400, "unsupported_design_token");
       body = body.replace(declaration, "$1" + value + ";");
     }
+    if (typography) {
+      const allowedFonts = new Set(["Inter", "Cairo", "Arial"]);
+      const allowedKeys = new Set(["ui", "arabic", "german", "scale"]);
+      if (Object.keys(typography).some((key) => !allowedKeys.has(key))) fail(400, "invalid_design_typography");
+      for (const key of ["ui", "arabic", "german"]) {
+        if (typography[key] !== undefined && !allowedFonts.has(typography[key])) fail(400, "invalid_design_typography");
+      }
+      if (typography.scale !== undefined && (typeof typography.scale !== "number" || !Number.isFinite(typography.scale) || typography.scale < 0.85 || typography.scale > 1.2)) fail(400, "invalid_design_typography");
+      const values = {
+        "--sp-font-ui": typography.ui,
+        "--sp-font-arabic": typography.arabic,
+        "--sp-font-german": typography.german,
+        "--sp-font-scale": typography.scale === undefined ? undefined : String(typography.scale),
+      };
+      for (const [name, value] of Object.entries(values)) {
+        if (value === undefined) continue;
+        const declaration = new RegExp("(" + name + "\\s*:\\s*)[^;]+;");
+        if (declaration.test(body)) body = body.replace(declaration, "$1" + value + ";");
+        else body += "\n  " + name + ": " + value + ";";
+      }
+    }
     const openBrace = data.indexOf("{", block.index);
     const closeBrace = data.indexOf("}", openBrace);
-    return data.slice(0, openBrace + 1) + body + data.slice(closeBrace);
+    let updated = data.slice(0, openBrace + 1) + body + data.slice(closeBrace);
+    if (typography) {
+      const marker = "/* Admin Center Typography Controls */";
+      const rules = marker + "\nhtml { font-size: calc(16px * var(--sp-font-scale, 1)); }\nbody { font-family: var(--sp-font-ui, Inter), sans-serif; }\n.de-text, .struktur-highlight { font-family: var(--sp-font-german, Inter), sans-serif; }\n.ar-text { font-family: var(--sp-font-arabic, Cairo), sans-serif; }";
+      const markerIndex = updated.indexOf(marker);
+      updated = markerIndex >= 0 ? updated.slice(0, markerIndex) + rules + "\n" : updated + "\n\n" + rules + "\n";
+    }
+    return updated;
   }
   if (contentType === "dictionary") {
     if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) fail(502, "source_invalid_dictionary");

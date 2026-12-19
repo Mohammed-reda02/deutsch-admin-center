@@ -17,7 +17,8 @@ const PROJECTS = Object.freeze({
     paths: {
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
-      shortcuts: "data/shortcuts/shortcuts.json",, dictionary: "assets/dictionary-data.js"
+      shortcuts: "data/shortcuts/shortcuts.json",
+      dictionary: "assets/dictionary-data.js",
     },
   },
   B1: {

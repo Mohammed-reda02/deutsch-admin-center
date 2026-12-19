@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { requireOwner } from "../../server/owner-auth.js";
 import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
@@ -117,26 +117,35 @@ export default async function handler(req, res) {
         ? Math.min(Math.max(requestedLimit, 1), MAX_LIST_LIMIT)
         : 30;
       const cursor = typeof req.query?.cursor === "string" ? req.query.cursor.trim() : "";
-      let query = drafts.orderBy("updatedAt", "desc");
+      let query = drafts
+        .orderBy("updatedAt", "desc")
+        .orderBy(FieldPath.documentId(), "desc");
       if (cursor) {
-        let cursorId = "";
+        let cursorData;
         try {
-          cursorId = Buffer.from(cursor, "base64url").toString("utf8");
+          cursorData = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
         } catch {
           return sendError(res, 400, "invalid_cursor");
         }
-        if (!cursorId || cursorId.length > 128 || cursorId.includes("/")) {
-          return sendError(res, 400, "invalid_cursor");
-        }
-        const cursorSnapshot = await drafts.doc(cursorId).get();
-        if (!cursorSnapshot.exists) return sendError(res, 400, "invalid_cursor");
-        query = query.startAfter(cursorSnapshot);
+        if (
+          !cursorData ||
+          !Number.isSafeInteger(cursorData.timestamp) ||
+          typeof cursorData.id !== "string" ||
+          !cursorData.id ||
+          cursorData.id.length > 128 ||
+          cursorData.id.includes("/")
+        ) return sendError(res, 400, "invalid_cursor");
+        query = query.startAfter(Timestamp.fromMillis(cursorData.timestamp), cursorData.id);
       }
       const snapshot = await query.limit(limit + 1).get();
       const hasMore = snapshot.docs.length > limit;
       const pageDocs = hasMore ? snapshot.docs.slice(0, limit) : snapshot.docs;
-      const nextCursor = hasMore && pageDocs.length
-        ? Buffer.from(pageDocs[pageDocs.length - 1].id, "utf8").toString("base64url")
+      const lastDoc = pageDocs[pageDocs.length - 1];
+      const nextCursor = hasMore && lastDoc
+        ? Buffer.from(JSON.stringify({
+            timestamp: lastDoc.data().updatedAt.toMillis(),
+            id: lastDoc.id,
+          }), "utf8").toString("base64url")
         : null;
 
       return res.status(200).json({

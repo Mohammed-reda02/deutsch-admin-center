@@ -7,22 +7,31 @@ const PROJECTS = Object.freeze({
 });
 
 async function fetchSource(repository, branch, path, type) {
-  const url = "https://raw.githubusercontent.com/Mohammed-reda02/" + repository + "/" + branch + "/" + path + "?t=" + Date.now();
-  const response = await fetch(url, { cache: "no-store", headers: { Accept: "text/plain" }, signal: AbortSignal.timeout(10000) });
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const url = "https://api.github.com/repos/Mohammed-reda02/" + repository + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(branch);
+  const response = await fetch(url, {
+    cache: "no-store",
+    headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    signal: AbortSignal.timeout(10000),
+  });
   if (!response.ok) throw new Error("source_unavailable");
-  const text = await response.text();
+  const result = await response.json();
+  if (result?.type !== "file" || typeof result.sha !== "string" || typeof result.content !== "string") {
+    throw new Error("source_unavailable");
+  }
+  const text = Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8");
   if (text.length > 5000000) throw new Error("source_too_large");
-  if (type === "design") return text;
+  if (type === "design") return { data: text, sha: result.sha };
   try {
+    let data;
     if (type === "dictionary") {
-      const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
+      const match = text.match(/^\\s*window\\.SPEKTRUM_DICTIONARY\\s*=\\s*([\\s\\S]*?)\\s*;?\\s*$/);
       if (!match) throw new Error("source_invalid_dictionary");
-      return JSON.parse(match[1]);
-    }
-    return JSON.parse(text);
+      data = JSON.parse(match[1]);
+    } else data = JSON.parse(text);
+    return { data, sha: result.sha };
   } catch { throw new Error("source_invalid_json"); }
 }
-
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vary", "Authorization");

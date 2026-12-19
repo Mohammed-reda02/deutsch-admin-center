@@ -3,7 +3,7 @@ import { requireOwner } from "../../server/owner-auth.js";
 import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = new Set(["A1", "A2", "B1"]);
-const CONTENT_TYPES = new Set(["lessons", "quizzes", "shortcuts", "dictionary"]);
+const CONTENT_TYPES = new Set(["lessons", "quizzes", "shortcuts", "dictionary", "design"]);
 const MAX_PAYLOAD_BYTES = 1_000_000;
 const MAX_LIST_LIMIT = 50;
 
@@ -200,7 +200,7 @@ export default async function handler(req, res) {
       const contentType = req.body.contentType;
       const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
       const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
-      const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
+      const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : contentType === "design" ? targetId === "theme" : validChapter;
       const title = normalizeText(req.body.title, 160);
       const reason = req.body.reason === undefined
         ? ""
@@ -268,7 +268,7 @@ export default async function handler(req, res) {
       if (Object.hasOwn(req.body, "targetId")) {
         const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
         const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
-        const validTarget = current.contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
+        const validTarget = current.contentType === "shortcuts" ? targetId === "general" || validChapter : current.contentType === "design" ? targetId === "theme" : validChapter;
         if (!validTarget) { const error = new Error("invalid_target_id"); error.statusCode = 400; throw error; }
         updates.targetId = targetId;
       }

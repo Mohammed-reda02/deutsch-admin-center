@@ -105,11 +105,34 @@ export default async function handler(req, res) {
       const limit = Number.isFinite(requestedLimit)
         ? Math.min(Math.max(requestedLimit, 1), MAX_LIST_LIMIT)
         : 30;
-      const snapshot = await drafts.orderBy("updatedAt", "desc").limit(limit).get();
+      const cursor = typeof req.query?.cursor === "string" ? req.query.cursor.trim() : "";
+      let query = drafts.orderBy("updatedAt", "desc");
+      if (cursor) {
+        let cursorId = "";
+        try {
+          cursorId = Buffer.from(cursor, "base64url").toString("utf8");
+        } catch {
+          return sendError(res, 400, "invalid_cursor");
+        }
+        if (!cursorId || cursorId.length > 128 || cursorId.includes("/")) {
+          return sendError(res, 400, "invalid_cursor");
+        }
+        const cursorSnapshot = await drafts.doc(cursorId).get();
+        if (!cursorSnapshot.exists) return sendError(res, 400, "invalid_cursor");
+        query = query.startAfter(cursorSnapshot);
+      }
+      const snapshot = await query.limit(limit + 1).get();
+      const hasMore = snapshot.docs.length > limit;
+      const pageDocs = hasMore ? snapshot.docs.slice(0, limit) : snapshot.docs;
+      const nextCursor = hasMore && pageDocs.length
+        ? Buffer.from(pageDocs[pageDocs.length - 1].id, "utf8").toString("base64url")
+        : null;
 
       return res.status(200).json({
-        drafts: snapshot.docs.map(serializeDraft),
-        count: snapshot.size,
+        drafts: pageDocs.map(serializeDraft),
+        count: pageDocs.length,
+        hasMore,
+        nextCursor,
       });
     }
 
@@ -196,50 +219,59 @@ export default async function handler(req, res) {
     }
 
     const draftRef = drafts.doc(id);
-    const existing = await draftRef.get();
-    if (!existing.exists) return sendError(res, 404, "draft_not_found");
-    if (existing.data()?.status !== "draft") {
-      return sendError(res, 409, "draft_not_editable");
-    }
-
-    const updates = {};
-    if (Object.hasOwn(req.body, "targetId")) {
-      const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
-      const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
-      const contentType = existing.data()?.contentType;
-      const validTarget = contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
-      if (!validTarget) return sendError(res, 400, "invalid_target_id");
-      updates.targetId = targetId;
-    }
-    if (Object.hasOwn(req.body, "title")) {
-      const title = normalizeText(req.body.title, 160);
-      if (!title) return sendError(res, 400, "invalid_title");
-      updates.title = title;
-    }
-    if (Object.hasOwn(req.body, "reason")) {
-      if (typeof req.body.reason !== "string" || req.body.reason.length > 1000) {
-        return sendError(res, 400, "invalid_reason");
+    const saved = await db.runTransaction(async (transaction) => {
+      const existing = await transaction.get(draftRef);
+      if (!existing.exists) {
+        const error = new Error("draft_not_found");
+        error.statusCode = 404;
+        throw error;
       }
-      updates.reason = req.body.reason.trim();
-    }
-    if (Object.hasOwn(req.body, "payload")) {
-      if (!validatePayload(req.body.payload)) {
-        return sendError(res, 400, "invalid_or_oversized_payload");
+      const current = existing.data();
+      if (current?.status !== "draft") {
+        const error = new Error("draft_not_editable");
+        error.statusCode = 409;
+        throw error;
       }
-      updates.payload = req.body.payload;
-    }
-    if (Object.keys(updates).length === 0) {
-      return sendError(res, 400, "no_editable_fields");
-    }
 
-    await draftRef.update({
-      ...updates,
-      updatedBy: owner.uid,
-      updatedAt: FieldValue.serverTimestamp(),
+      const updates = {};
+      if (Object.hasOwn(req.body, "targetId")) {
+        const targetId = typeof req.body.targetId === "string" ? req.body.targetId.trim() : "";
+        const validChapter = /^k(?:[1-9]|1[0-2])$/.test(targetId);
+        const validTarget = current.contentType === "shortcuts" ? targetId === "general" || validChapter : validChapter;
+        if (!validTarget) return sendError(res, 400, "invalid_target_id");
+        updates.targetId = targetId;
+      }
+      if (Object.hasOwn(req.body, "title")) {
+        const title = normalizeText(req.body.title, 160);
+        if (!title) return sendError(res, 400, "invalid_title");
+        updates.title = title;
+      }
+      if (Object.hasOwn(req.body, "reason")) {
+        if (typeof req.body.reason !== "string" || req.body.reason.length > 1000) {
+          return sendError(res, 400, "invalid_reason");
+        }
+        updates.reason = req.body.reason.trim();
+      }
+      if (Object.hasOwn(req.body, "payload")) {
+        if (!validatePayload(req.body.payload)) {
+          return sendError(res, 400, "invalid_or_oversized_payload");
+        }
+        updates.payload = req.body.payload;
+      }
+      if (Object.keys(updates).length === 0) {
+        return sendError(res, 400, "no_editable_fields");
+      }
+
+      transaction.update(draftRef, {
+        ...updates,
+        updatedBy: owner.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { ...current, ...updates, id: existing.id };
     });
 
-    const saved = await draftRef.get();
-    return res.status(200).json({ draft: serializeDraft(saved) });
+    const fresh = await draftRef.get();
+    return res.status(200).json({ draft: serializeDraft(fresh) });
   } catch (error) {
     console.error("Content draft operation failed", error?.message ?? "unknown_error");
     return sendError(res, 503, "draft_service_unavailable");

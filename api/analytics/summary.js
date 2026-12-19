@@ -1,0 +1,60 @@
+import { requireOwner } from "../../server/owner-auth.js";
+import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Vary", "Authorization");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "method_not_allowed" });
+  }
+
+  try {
+    await requireOwner(req);
+    const project = typeof req.query?.project === "string" ? req.query.project.toUpperCase() : "ALL";
+    if (project !== "ALL" && !["A1", "A2", "B1"].includes(project)) {
+      return res.status(400).json({ error: "invalid_project" });
+    }
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection("analyticsEvents")
+      .orderBy("createdAt", "desc")
+      .limit(5000)
+      .get();
+    const events = snapshot.docs
+      .map((doc) => doc.data())
+      .filter((event) => project === "ALL" || event.project === project);
+
+    const uniqueVisitors = new Set(events.map((event) => event.visitorId).filter(Boolean));
+    const uniqueStudents = new Set(events.map((event) => event.uid).filter(Boolean));
+    const counts = { page_view: 0, login: 0, print_requested: 0, exam_started: 0, exam_completed: 0 };
+    for (const event of events) if (Object.hasOwn(counts, event.type)) counts[event.type] += 1;
+
+    const studentsByUid = new Map();
+    for (const event of events) {
+      if (!event.uid) continue;
+      const current = studentsByUid.get(event.uid) || {
+        uid: event.uid,
+        email: event.email ?? null,
+        name: event.displayName ?? null,
+        projects: new Set(),
+        lastSeen: null,
+      };
+      current.projects.add(event.project);
+      const createdAt = event.createdAt?.toDate?.().toISOString?.() ?? null;
+      if (createdAt && (!current.lastSeen || createdAt > current.lastSeen)) current.lastSeen = createdAt;
+      studentsByUid.set(event.uid, current);
+    }
+
+    return res.status(200).json({
+      project,
+      totals: { events: events.length, uniqueVisitors: uniqueVisitors.size, activeStudents: uniqueStudents.size, ...counts },
+      students: [...studentsByUid.values()].map((student) => ({ ...student, projects: [...student.projects] })),
+      note: "Counts cover the latest 5000 events; print_requested records a print request, not confirmed PDF saving.",
+    });
+  } catch (error) {
+    const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
+    if (status >= 500) console.error("Analytics summary read failed", error?.message ?? "unknown_error");
+    return res.status(status).json({ error: status >= 500 ? "analytics_unavailable" : error.message });
+  }
+}

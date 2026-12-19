@@ -104,7 +104,7 @@ function ContentPreview({ type, detail }: { type: DraftContentType; detail: any 
 }
 
 const editorFieldLabels: Record<string, string> = {
-  id: "معرّف الدرس", code: "كود الدرس", titleDe: "العنوان بالألمانية", titleAr: "العنوان بالعربية",
+  id: "معرّف الدرس", code: "كود الدرس", titleDe: "العنوان بالألمانية", titleAr: "العنوان بالعربية", grammarRuleNum: "رقم قاعدة Grammar المرتبطة",
   title: "العنوان", curriculumTopics: "موضوعات الدرس", introAr: "مقدمة الدرس", rules: "قواعد Grammar",
   dialogues: "الحوارات", structures: "التعبيرات والتراكيب", num: "رقم القاعدة", deExplanation: "الشرح بالألمانية",
   arExplanation: "الشرح بالعربية", satzbau: "تركيب الجملة", satzbauDemo: "مثال تركيب الجملة", table: "الجدول",

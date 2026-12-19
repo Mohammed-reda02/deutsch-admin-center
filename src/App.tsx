@@ -16,7 +16,7 @@ type ServerVerification =
   | { status: "failed"; message: string };
 
 type ProjectId = "A1" | "A2" | "B1";
-type ContentType = "all" | "lessons" | "quizzes" | "shortcuts";
+type ContentType = "all" | "lessons" | "quizzes" | "shortcuts" | "dictionary";
 type DraftContentType = Exclude<ContentType, "all">;
 type ContentItem = { id: string; title: string; type: DraftContentType; project: ProjectId; updated: string };
 type DraftRecord = {
@@ -104,7 +104,7 @@ function ContentPreview({ type, detail }: { type: DraftContentType; detail: any 
 }
 
 const editorFieldLabels: Record<string, string> = {
-  id: "معرّف الدرس", code: "كود الدرس", titleDe: "العنوان بالألمانية", titleAr: "العنوان بالعربية", grammarRuleNum: "رقم قاعدة Grammar المرتبطة",
+  id: "المعرّف", code: "الكود", word: "الكلمة الألمانية", meanings: "المعاني", similarWords: "كلمات مشابهة", synonymGroups: "مجموعات المرادفات", meaning: "المعنى", exampleDe: "مثال بالألمانية", exampleAr: "ترجمة المثال", level: "المستوى", chapters: "الفصول", titleDe: "العنوان بالألمانية", titleAr: "العنوان بالعربية", grammarRuleNum: "رقم قاعدة Grammar المرتبطة",
   title: "العنوان", curriculumTopics: "موضوعات الدرس", introAr: "مقدمة الدرس", rules: "قواعد Grammar",
   dialogues: "الحوارات", structures: "التعبيرات والتراكيب", num: "رقم القاعدة", deExplanation: "الشرح بالألمانية",
   arExplanation: "الشرح بالعربية", satzbau: "تركيب الجملة", satzbauDemo: "مثال تركيب الجملة", table: "الجدول",
@@ -318,7 +318,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         const next: ContentItem[] = [
           ...(result.content.lessons?.items || []).map((item: any) => ({ id: item.id, title: item.titleAr ? `${item.title} — ${item.titleAr}` : item.title, type: "lessons" as const, project: activeProject, updated: "المستودع · website-url" })),
           ...(result.content.quizzes?.chapters || []).map((item: any) => ({ id: item.chapter, title: `اختبار ${item.chapter.toUpperCase()} · ${item.count} سؤال`, type: "quizzes" as const, project: activeProject, updated: "المستودع · website-url" })),
-          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · website-url" })),
+          ...(result.content.shortcuts?.groups || []).map((item: any) => ({ id: item.group, title: item.group === "general" ? "الشورتكات العامة" : `شورتكات ${item.group.toUpperCase()}`, type: "shortcuts" as const, project: activeProject, updated: "المستودع · website-url" })),\n          ...(result.content.dictionary?.chapters || []).map((item: any) => ({ id: item.id, title: `${item.title} · ${item.count} كلمة`, type: "dictionary" as const, project: activeProject, updated: "القاموس · website-url" })),
         ];
         if (!controller.signal.aborted) setContentItems(next);
       } catch (error) { if (!controller.signal.aborted) setContentError(error instanceof Error ? error.message : "تعذر تحميل محتوى المشروع."); }
@@ -583,7 +583,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           invalid_lesson_payload: "بيانات الدرس غير مطابقة للهيكل المطلوب أو أن id لا يطابق المعرّف المستهدف.",
           invalid_quiz_payload: "بيانات الاختبار غير صحيحة. راجع الأسئلة والاختيارات والإجابة الصحيحة.",
           invalid_shortcuts_payload: "بيانات الشورتكات غير صحيحة. كل عنصر لازم يحتوي title و type.",
-          invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",
+          invalid_shortcut_grammar_link: "ربط قاعدة Grammar غير صحيح أو أن القاعدة غير موجودة في الدرس المحدد.",\n          invalid_dictionary_payload: "بيانات القاموس غير صحيحة. راجع الكلمات والمعاني الألمانية والعربية.",
           draft_not_editable: "المسودة منشورة بالفعل أو قيد النشر.",
         };
         throw new Error(messages[result?.error || ""] || `تعذر النشر: ${result?.error || "خطأ غير معروف"}`);
@@ -833,12 +833,12 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                 </label>
                 <label>نوع المحتوى
                   <select value={draftForm.contentType} disabled={Boolean(draftEditingId)} onChange={(event) => setDraftForm((current) => ({ ...current, contentType: event.target.value as DraftContentType }))}>
-                    <option value="lessons">الدروس</option><option value="quizzes">الاختبارات</option><option value="shortcuts">الشورتكات</option>
+                    <option value="lessons">الدروس</option><option value="quizzes">الاختبارات</option><option value="shortcuts">الشورتكات</option><option value="dictionary">القاموس</option>
                   </select>
                 </label>
               </div>
               <label className="draft-field">معرّف العنصر المستهدف
-                <input dir="ltr" value={draftForm.targetId} maxLength={7} onChange={(event) => setDraftForm((current) => ({ ...current, targetId: event.target.value.trim() }))} placeholder="k1 أو general للشورتكات" />
+                <input dir="ltr" value={draftForm.targetId} maxLength={7} onChange={(event) => setDraftForm((current) => ({ ...current, targetId: event.target.value.trim() }))} placeholder="k1 إلى k12 أو general للشورتكات" />
               </label>
               <label className="draft-field">عنوان المسودة
                 <input value={draftForm.title} maxLength={160} onChange={(event) => setDraftForm((current) => ({ ...current, title: event.target.value }))} placeholder="اكتب عنوانًا واضحًا للمسودة" />
@@ -879,7 +879,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
                   }
                 })()}
               </div>
-              <p className="draft-help">الدرس والاختبار: استخدم k1 إلى k12. الشورتكات: استخدم general أو k1 إلى k12. النشر يحدّث العنصر المحدد فقط في ملف JSON على website-url.</p>
+              <p className="draft-help">الدروس والاختبارات والقاموس: استخدم k1 إلى k12. الشورتكات: استخدم general أو k1 إلى k12. النشر يحدّث العنصر المحدد فقط في ملفه الأصلي على website-url.</p>
               {draftFormError && <div className="auth-error">{draftFormError}</div>}
               <div className="draft-editor-actions">
                 <button className="auth-signout-button" disabled={draftSaving} onClick={() => setDraftEditorOpen(false)}>إلغاء</button>

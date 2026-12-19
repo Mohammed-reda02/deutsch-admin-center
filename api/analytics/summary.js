@@ -27,8 +27,25 @@ export default async function handler(req, res) {
 
     const uniqueVisitors = new Set(events.map((event) => event.visitorId).filter(Boolean));
     const uniqueStudents = new Set(events.map((event) => event.uid).filter(Boolean));
-    const counts = { page_view: 0, login: 0, print_requested: 0, exam_started: 0, exam_completed: 0 };
-    for (const event of events) if (Object.hasOwn(counts, event.type)) counts[event.type] += 1;
+    const eventTypes = ["page_view", "login", "print_requested", "exam_started", "exam_completed"];
+    const counts = Object.fromEntries(eventTypes.map((type) => [type, 0]));
+    const projectIds = ["A1", "A2", "B1"];
+    const projectBreakdown = Object.fromEntries(projectIds.map((id) => [id, { events: 0, uniqueVisitors: 0, activeStudents: 0, ...Object.fromEntries(eventTypes.map((type) => [type, 0])) }]));
+    const visitorsByProject = Object.fromEntries(projectIds.map((id) => [id, new Set()]));
+    const studentsByProject = Object.fromEntries(projectIds.map((id) => [id, new Set()]));
+    for (const event of events) {
+      if (Object.hasOwn(counts, event.type)) counts[event.type] += 1;
+      const stats = projectBreakdown[event.project];
+      if (!stats) continue;
+      stats.events += 1;
+      if (Object.hasOwn(stats, event.type)) stats[event.type] += 1;
+      if (event.visitorId) visitorsByProject[event.project].add(event.visitorId);
+      if (event.uid) studentsByProject[event.project].add(event.uid);
+    }
+    for (const id of projectIds) {
+      projectBreakdown[id].uniqueVisitors = visitorsByProject[id].size;
+      projectBreakdown[id].activeStudents = studentsByProject[id].size;
+    }
 
     const studentsByUid = new Map();
     for (const event of events) {
@@ -57,10 +74,23 @@ export default async function handler(req, res) {
       studentsByUid.set(event.uid, current);
     }
 
+    const recentEvents = snapshot.docs
+      .map((doc) => ({ id: doc.id, ...doc.data() }))
+      .filter((event) => project === "ALL" || event.project === project)
+      .slice(0, 60)
+      .map((event) => ({
+        id: event.id, project: event.project, type: event.type,
+        uid: event.uid ?? null, email: event.email ?? null, displayName: event.displayName ?? null,
+        createdAt: event.createdAt?.toDate?.().toISOString?.() ?? null,
+        metadata: { path: event.metadata?.path ?? null, examId: event.metadata?.examId ?? null, score: Number.isFinite(event.metadata?.score) ? event.metadata.score : null },
+      }));
+
     return res.status(200).json({
       project,
       totals: { events: events.length, uniqueVisitors: uniqueVisitors.size, activeStudents: uniqueStudents.size, ...counts },
+      projects: projectBreakdown,
       students: [...studentsByUid.values()].map((student) => ({ ...student, projects: [...student.projects] })),
+      recentEvents,
       note: "Counts cover the latest 5000 events; print_requested records a print request, not confirmed PDF saving.",
     });
   } catch (error) {

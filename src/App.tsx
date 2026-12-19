@@ -862,7 +862,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <div className="sidebar-bottom">
           <div className="owner-card">
             <div className="owner-avatar">م</div>
-            <div><strong>حساب المالك</strong><small>وضع تجريبي</small></div>
+            <div><strong>مدير النظام</strong><small>صلاحيات الإدارة</small></div>
             <span className="online-dot"/>
           </div>
           <button className="nav-item settings-button" onClick={() => setActivePage("settings")}><Icon name="settings"/>الإعدادات</button>
@@ -873,7 +873,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <header className="topbar">
           <div className="breadcrumbs"><span>الرئيسية</span><Icon name="chevron" size={15}/><strong>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "المسودات" : activePage === "activity" ? "سجل النشاط" : activePage === "analytics" ? "إحصائيات الطلاب" : activePage === "settings" ? "الإعدادات" : "نظرة عامة"}</strong></div>
           <div className="topbar-actions">
-            <span className="environment-pill"><i/>بيئة تجريبية</span>
+            <span className="environment-pill"><i/>مركز الإدارة</span>
             <div className="notification-wrap">
               <button className="icon-button" aria-label="الإشعارات" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>♧{notificationsEnabled && <span className="notification-dot"/>}</button>
               {notificationsOpen && <div className="notification-popover"><strong>الإشعارات</strong><p>{notificationsEnabled ? "لا توجد إشعارات جديدة في الوضع التجريبي." : "الإشعارات متوقفة حاليًا."}</p><button onClick={() => { const next = !notificationsEnabled; setNotificationsEnabled(next); localStorage.setItem("dca-notifications", next ? "on" : "off"); }}>{notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات"}</button></div>}
@@ -886,10 +886,11 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <section className="welcome-row">
             <div>
               <div className="eyebrow">DEUTSCH SPEKTRUM · ADMIN CENTER</div>
-              <h1>{activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "مسودات المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "settings" ? "الإعدادات" : "أهلاً بيك 👋"}</h1>
-              <p>{activePage === "overview" ? "كل مشاريعك التعليمية في مكان واحد. اختار مشروع وابدأ إدارة المحتوى." : "إدارة مركزية واضحة لمحتوى مشاريع Deutsch Spektrum."}</p>
+              <h1>{activePage === "overview" ? "أهلاً بيك 👋" : activePage === "content" ? "إدارة المحتوى" : activePage === "drafts" ? "مسودات المحتوى" : activePage === "activity" ? "سجل النشاط" : activePage === "analytics" ? "إحصائيات الطلاب" : "الإعدادات"}</h1>
+              <p>{activePage === "overview" ? "نظرة شاملة على مشاريع Deutsch Spektrum وإدارتها." : activePage === "analytics" ? "متابعة الزيارات والطلاب والطباعة والامتحانات عبر المستويات الثلاثة." : activePage === "activity" ? "متابعة العمليات الإدارية التي تمت على المحتوى." : "إدارة مركزية واضحة لمحتوى مشاريع Deutsch Spektrum."}</p>
             </div>
-            <button className="primary-button" onClick={() => activePage === "drafts" ? openNewDraft() : setActivePage("content")}><Icon name="plus" size={18}/>{activePage === "drafts" ? "إنشاء مسودة" : "استعراض المحتوى"}</button>
+            {activePage === "drafts" && <button className="primary-button" onClick={openNewDraft}><Icon name="plus" size={18}/>إنشاء مسودة</button>}
+            {activePage === "overview" && <button className="primary-button" onClick={() => setActivePage("content")}><Icon name="book" size={18}/>إدارة المحتوى</button>}
           </section>
 
                     {activePage === "overview" && <>
@@ -1046,18 +1047,16 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               {analyticsLoading ? <div className="empty-state">جارٍ تحميل الإحصائيات...</div>
                 : analyticsError ? <div className="empty-state draft-error">{analyticsError}</div>
                 : analytics ? <>
-                  <div className="project-metrics analytics-metrics">
-                    <div><strong>{analytics.totals.uniqueVisitors}</strong><span>زوار مميزون</span></div>
-                    <div><strong>{analytics.totals.activeStudents}</strong><span>طلاب مسجلون ظهر لهم نشاط</span></div>
-                    <div><strong>{analytics.totals.page_view}</strong><span>مشاهدات الصفحات</span></div>
-                    <div><strong>{analytics.totals.login}</strong><span>عمليات تسجيل الدخول</span></div>
-                    <div><strong>{analytics.totals.print_requested}</strong><span>طلبات الطباعة</span></div>
-                    <div><strong>{analytics.totals.exam_started}</strong><span>امتحانات بدأت</span></div>
-                    <div><strong>{analytics.totals.exam_completed}</strong><span>امتحانات انتهت</span></div>
+                  <div className="analytics-kpis">
+                    {[["الزوار المميزون", analytics.totals.uniqueVisitors], ["الطلاب النشطون", analytics.totals.activeStudents], ["مشاهدات الصفحات", analytics.totals.page_view], ["تسجيلات الدخول", analytics.totals.login], ["طلبات الطباعة", analytics.totals.print_requested], ["امتحانات بدأت", analytics.totals.exam_started], ["امتحانات انتهت", analytics.totals.exam_completed]].map(([label, value]) => <article className="analytics-kpi" key={String(label)}><span>{label}</span><strong>{value as any}</strong></article>)}
                   </div>
-                  <div className="panel-heading" style={{marginTop:24}}><div><h2>الطلاب الذين ظهر لهم نشاط</h2><p>الأسماء والبريد والمشاريع وآخر نشاط مسجل.</p></div></div>
-                  {analytics.students?.length ? <div className="activity-list">{analytics.students.map((student:any) => <div className="activity-entry" key={student.uid}><span className="activity-mark">●</span><div><strong>{student.name || "اسم غير متاح"}</strong><small>{student.email || student.uid} · {(student.projects || []).join("، ")}</small></div><span>{student.lastSeen ? new Date(student.lastSeen).toLocaleString("ar-EG") : "—"}</span></div>)}</div> : <div className="empty-state">لا توجد بيانات طلاب حتى الآن. ستظهر بعد ربط المواقع وإرسال أول الأحداث.</div>}
-                  <p className="muted-note" style={{marginTop:14}}>{analytics.note}</p>
+                  <div className="analytics-section-heading"><div><h2>مقارنة المستويات</h2><p>توزيع الأحداث والطلاب والزوار بين A1 وA2 وB1.</p></div></div>
+                  <div className="analytics-project-grid">{(["A1", "A2", "B1"] as ProjectId[]).map((id) => { const item = analytics.projects?.[id] || {}; return <article className="analytics-project-card" key={id}><div className="analytics-project-title"><strong>{id}</strong><span>{item.events || 0} حدث</span></div><div className="analytics-project-numbers"><div><strong>{item.uniqueVisitors || 0}</strong><small>زوار</small></div><div><strong>{item.activeStudents || 0}</strong><small>طلاب</small></div></div><div className="analytics-project-events"><span>مشاهدات {item.page_view || 0}</span><span>دخول {item.login || 0}</span><span>طباعة {item.print_requested || 0}</span><span>بدء امتحان {item.exam_started || 0}</span><span>إنهاء امتحان {item.exam_completed || 0}</span></div></article>; })}</div>
+                  <div className="analytics-section-heading"><div><h2>قائمة الطلاب</h2><p>الأسماء والبريد والمستوى وآخر نشاط ونتائج الامتحانات.</p></div><span className="analytics-count">{analytics.students?.length || 0} طالب</span></div>
+                  {analytics.students?.length ? <div className="analytics-students-list">{analytics.students.map((student:any) => <article className="analytics-student" key={student.uid}><div className="analytics-student-main"><span className="analytics-student-avatar">{(student.name || student.email || "؟").charAt(0)}</span><div><strong>{student.name || "اسم غير متاح"}</strong><small>{student.email || student.uid}</small></div><span className="analytics-student-projects">{(student.projects || []).join(" · ")}</span><time>{student.lastSeen ? new Date(student.lastSeen).toLocaleString("ar-EG") : "—"}</time></div>{student.examResults?.length > 0 && <div className="analytics-exam-results">{student.examResults.map((result:any, index:number) => <span key={result.examId + "-" + index}>{result.project} · {result.examId || "امتحان"} · {result.score === null ? "درجة غير متاحة" : result.score + "%"}</span>)}</div>}</article>)}</div> : <div className="analytics-empty"><strong>لسه مفيش حسابات طلاب ظاهرة</strong><p>ستظهر الحسابات بعد وصول حدث موثق بهوية Google من أي موقع.</p></div>}
+                  <div className="analytics-section-heading"><div><h2>آخر نشاط من المواقع</h2><p>آخر 60 حدثًا وصلت للنظام المركزي.</p></div></div>
+                  {analytics.recentEvents?.length ? <div className="analytics-events-list">{analytics.recentEvents.map((event:any) => <div className="analytics-event-row" key={event.id}><span className={"analytics-event-dot " + event.type}/><div><strong>{({page_view:"مشاهدة صفحة",login:"تسجيل دخول",print_requested:"طلب طباعة",exam_started:"بدء امتحان",exam_completed:"إنهاء امتحان"} as any)[event.type] || event.type}</strong><small>{event.project} · {event.displayName || event.email || (event.uid ? "طالب مسجل" : "زائر")}{event.metadata?.examId ? " · " + event.metadata.examId : ""}{Number.isFinite(event.metadata?.score) ? " · " + event.metadata.score + "%" : ""}</small></div><time>{event.createdAt ? new Date(event.createdAt).toLocaleString("ar-EG") : "—"}</time></div>)}</div> : <div className="analytics-empty">لا توجد أحداث مسجلة.</div>}
+                  <p className="muted-note" style={{marginTop:18}}>{analytics.note}</p>
                 </> : <div className="empty-state">لا توجد بيانات متاحة.</div>}
             </section>
           </>}

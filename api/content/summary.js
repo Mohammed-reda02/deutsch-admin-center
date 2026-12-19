@@ -8,6 +8,7 @@ const PROJECTS = Object.freeze({
       lessons: "data/book/Kapitel.json",
       quizzes: "data/quiz/Fragen.json",
       shortcuts: "data/shortcuts/shortcuts.json",
+      dictionary: "assets/dictionary-data.js",
     },
   },
   A2: {
@@ -31,6 +32,14 @@ const PROJECTS = Object.freeze({
 });
 
 function summarize(type, data) {
+  if (type === "dictionary") {
+    if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");
+    const chapters = data.chapters.map((chapter) => {
+      if (!chapter || typeof chapter.id !== "string" || !Array.isArray(chapter.words)) throw new Error("invalid_dictionary_schema");
+      return { id: chapter.id, title: String(chapter.title ?? chapter.code ?? chapter.id), count: chapter.words.length };
+    });
+    return { level: String(data.level ?? ""), count: chapters.reduce((total, chapter) => total + chapter.count, 0), chapters };
+  }
   if (type === "lessons") {
     if (!Array.isArray(data)) throw new Error("invalid_lessons_schema");
     return {
@@ -70,7 +79,7 @@ function summarize(type, data) {
   };
 }
 
-async function fetchJson(repository, branch, path) {
+async function fetchJson(repository, branch, path, type) {
   const url = `https://raw.githubusercontent.com/Mohammed-reda02/${repository}/${branch}/${path}?t=${Date.now()}`;
   const response = await fetch(url, {
     cache: "no-store",
@@ -103,9 +112,9 @@ export default async function handler(req, res) {
     const project = PROJECTS[projectId];
     if (!project) return res.status(400).json({ error: "invalid_project" });
 
-    const types = ["lessons", "quizzes", "shortcuts"];
+    const types = ["lessons", "quizzes", "shortcuts", "dictionary"];
     const entries = await Promise.all(types.map(async (type) => {
-      const data = await fetchJson(project.repository, project.branch, project.paths[type]);
+      const data = await fetchJson(project.repository, project.branch, project.paths[type], type);
       return [type, summarize(type, data)];
     }));
 

@@ -102,12 +102,36 @@ function ContentPreview({ type, detail }: { type: DraftContentType; detail: any 
   </article>)}</div>;
 }
 
+const editorFieldLabels: Record<string, string> = {
+  id: "معرّف الدرس", code: "كود الدرس", titleDe: "العنوان بالألمانية", titleAr: "العنوان بالعربية",
+  title: "العنوان", curriculumTopics: "موضوعات الدرس", introAr: "مقدمة الدرس", rules: "قواعد Grammar",
+  dialogues: "الحوارات", structures: "التعبيرات والتراكيب", num: "رقم القاعدة", deExplanation: "الشرح بالألمانية",
+  arExplanation: "الشرح بالعربية", satzbau: "تركيب الجملة", satzbauDemo: "مثال تركيب الجملة", table: "الجدول",
+  headers: "عناوين الأعمدة", rows: "صفوف الجدول", shortcut: "مفتاح التذكّر", examples: "الأمثلة",
+  de: "النص بالألمانية", ar: "الترجمة بالعربية", ex: "مثال", q: "السؤال", options: "الاختيارات",
+  correct: "رقم الإجابة الصحيحة (يبدأ من صفر)", explain: "تفسير الإجابة", difficulty: "مستوى الصعوبة",
+  category: "تصنيف السؤال", type: "النوع", body: "المحتوى", content: "تفاصيل المحتوى", value: "النص",
+  items: "العناصر", parts: "الأجزاء", label: "العنوان التوضيحي", explanation: "التوضيح",
+};
+
 function JsonValueEditor({ value, onChange, path = "المحتوى", root = false }: { value: any; onChange: (value: any) => void; path?: string; root?: boolean }) {
   const panelStyle = { border: "1px solid var(--border, #dce3e8)", borderRadius: 10, padding: 10, margin: "8px 0", minWidth: 0 } as const;
   const controlStyle = { width: "100%", boxSizing: "border-box" as const, padding: "9px 10px", border: "1px solid var(--border, #dce3e8)", borderRadius: 8, background: "var(--surface, #fff)", color: "inherit", font: "inherit" };
   if (Array.isArray(value)) {
-    const template = value.length ? value[0] : {};
-    const makeItem = () => Array.isArray(template) ? [] : template && typeof template === "object" ? JSON.parse(JSON.stringify(template)) : typeof template === "number" ? 0 : typeof template === "boolean" ? false : typeof template === "string" ? "" : {};
+    const template = value.length ? value[0] : null;
+    const makeItem = () => {
+      if (template !== null) return Array.isArray(template) ? [] : template && typeof template === "object" ? JSON.parse(JSON.stringify(template)) : typeof template === "number" ? 0 : typeof template === "boolean" ? false : typeof template === "string" ? "" : {};
+      switch (path) {
+        case "rules": return { num: value.length + 1, titleDe: "", titleAr: "", deExplanation: "", arExplanation: "", examples: [] };
+        case "examples": return { de: "", ar: "" };
+        case "dialogues": return { title: "", de: "", ar: "" };
+        case "structures": return { de: "", ar: "", ex: "" };
+        case "options": case "headers": return "";
+        case "rows": return [];
+        case "content": return { type: "text", value: "" };
+        default: return {};
+      }
+    };
     return <details open={root} style={panelStyle}>
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path} <small>({value.length} عناصر)</small></summary>
       <div style={{ paddingTop: 8 }}>
@@ -128,7 +152,7 @@ function JsonValueEditor({ value, onChange, path = "المحتوى", root = fals
   }
   if (value && typeof value === "object") {
     return <details open={root} style={panelStyle}>
-      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{path}</summary>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>{editorFieldLabels[path] || path}</summary>
       <div style={{ paddingTop: 8 }}>
         {Object.entries(value).map(([key, entry]) => <div key={key} style={{ margin: "10px 0" }}>
           <JsonValueEditor value={entry} path={key} onChange={(next) => onChange({ ...value, [key]: next })} />

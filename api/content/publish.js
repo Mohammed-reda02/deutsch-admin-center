@@ -4,8 +4,8 @@ import { getFirebaseAdminFirestore } from "../../server/firebase-admin.js";
 
 const PROJECTS = Object.freeze({
   A1: { repository: "spektrum-deutsch-a1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/spektrum-redesign.css" } },
-  A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
-  B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js" } },
+  A2: { repository: "spektrum-deutsch-a2", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/spektrum-redesign.css" } },
+  B1: { repository: "deutsch-spektrum-b1", paths: { lessons: "data/book/Kapitel.json", quizzes: "data/quiz/Fragen.json", shortcuts: "data/shortcuts/shortcuts.json", dictionary: "assets/dictionary-data.js", design: "assets/b1-theme.css" } },
 });
 const API_BASE = "https://api.github.com";
 const BRANCH = "website-url";
@@ -110,6 +110,7 @@ async function readTargetFile(repository, path, token, type) {
     fail(502, "github_content_unavailable");
   }
   if (Buffer.byteLength(source, "utf8") > 5_000_000) fail(413, "source_too_large");
+  if (type === "design") return { data: source, sha: result.sha };
   let data;
   try {
     if (type === "dictionary") {
@@ -124,6 +125,24 @@ async function readTargetFile(repository, path, token, type) {
 
 function applyDraft(data, draft) {
   const { contentType, targetId, payload } = draft;
+  if (contentType === "design") {
+    const allowedTokens = new Set(["--primary-ocean", "--secondary-sky", "--tertiary-mint", "--site-bg", "--card-bg", "--border-color", "--rule-bg", "--rule-border", "--rule-text", "--explain-bg", "--explain-border", "--explain-text", "--structure-bg", "--structure-border", "--structure-text", "--badge-red-bg", "--badge-red-border", "--badge-red-text", "--text-main", "--text-muted", "--dark-primary-ocean", "--dark-secondary-sky", "--dark-tertiary-mint", "--dark-site-bg", "--dark-card-bg", "--dark-border-color", "--dark-rule-bg", "--dark-rule-border", "--dark-rule-text", "--dark-explain-bg", "--dark-explain-border", "--dark-explain-text", "--dark-structure-bg", "--dark-structure-border", "--dark-structure-text", "--dark-badge-red-bg", "--dark-badge-red-border", "--dark-badge-red-text", "--dark-text-main", "--dark-text-muted"]);
+    if (targetId !== "theme" || typeof data !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload) || !payload.tokens || typeof payload.tokens !== "object" || Array.isArray(payload.tokens)) fail(400, "invalid_design_payload");
+    const entries = Object.entries(payload.tokens);
+    if (!entries.length || entries.some(([name, value]) => !allowedTokens.has(name) || typeof value !== "string" || !/^#[0-9a-f]{3,4}([0-9a-f]{3,4})?$/i.test(value))) fail(400, "invalid_design_payload");
+    const blocks = [...data.matchAll(/:root\s*\{([^}]*)\}/g)];
+    const block = blocks.reverse().find((match) => match[1].includes("--primary-ocean") && match[1].includes("--site-bg"));
+    if (!block) fail(502, "invalid_design_source");
+    let body = block[1];
+    for (const [name, value] of entries) {
+      const declaration = new RegExp("(" + name + "\\s*:\\s*)[^;]+;");
+      if (!declaration.test(body)) fail(400, "unsupported_design_token");
+      body = body.replace(declaration, "$1" + value + ";");
+    }
+    const openBrace = data.indexOf("{", block.index);
+    const closeBrace = data.indexOf("}", openBrace);
+    return data.slice(0, openBrace + 1) + body + data.slice(closeBrace);
+  }
   if (contentType === "dictionary") {
     if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) fail(502, "source_invalid_dictionary");
     const index = data.chapters.findIndex((chapter) => chapter?.id === targetId);
@@ -213,9 +232,11 @@ export default async function handler(req, res) {
       }
     }
     const updated = applyDraft(current.data, { ...draft, targetId });
-    const outputText = draft.contentType === "dictionary"
-      ? `window.SPEKTRUM_DICTIONARY = ${JSON.stringify(updated, null, 2)};\n`
-      : `${JSON.stringify(updated, null, 2)}\n`;
+    const outputText = draft.contentType === "design"
+      ? updated
+      : draft.contentType === "dictionary"
+        ? `window.SPEKTRUM_DICTIONARY = ${JSON.stringify(updated, null, 2)};\n`
+        : `${JSON.stringify(updated, null, 2)}\n`;
     const content = Buffer.from(outputText, "utf8").toString("base64");
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const commit = await githubRequest(

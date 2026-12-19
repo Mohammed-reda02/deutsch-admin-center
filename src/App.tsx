@@ -87,6 +87,7 @@ function ContentPreview({ type, detail }: { type: DraftContentType; detail: any 
       {rule.shortcut && <p><strong>تذكّر: </strong>{rule.shortcut}</p>}
       {Array.isArray(rule.examples) && rule.examples.map((example: any, i: number) => <p key={i}><span dir="ltr">{example.de}</span>{example.ar && <> — {example.ar}</>}</p>)}
     </article>)}
+    {Array.isArray(detail?.dialogues) && detail.dialogues.length > 0 && <article><h3>الحوارات</h3>{detail.dialogues.map((dialogue: any, i: number) => <section key={i} style={{ borderTop: "1px solid var(--border, #e5e7eb)", paddingTop: 8, marginTop: 8 }}><h4>{dialogue.title || `حوار ${i + 1}`}</h4>{dialogue.de && <p dir="ltr" style={{ whiteSpace: "pre-wrap" }}>{dialogue.de}</p>}{dialogue.ar && <p style={{ whiteSpace: "pre-wrap" }}>{dialogue.ar}</p>}</section>)}</article>}
     {Array.isArray(detail?.structures) && <article><h3>التعبيرات والتراكيب</h3>{detail.structures.map((entry: any, i: number) => <p key={i}><strong dir="ltr">{entry.de}</strong><br/>{entry.ar}<br/><span dir="ltr">{entry.ex}</span></p>)}</article>}
   </div>;
   if (type === "quizzes") return <div className="content-preview">

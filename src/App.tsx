@@ -838,7 +838,7 @@ function App() {
         "auth/operation-not-allowed": "تسجيل الدخول باستخدام Google غير مفعّل في Firebase Authentication.",
         "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
       };
-      setAuthError(messages[code ?? ""] ?? "تعذر تسجيل الدخول. راجع إعدادات Firebase وحاول مرة أخرى.");
+      setAuthError(messages[code ?? ""] ?? `تعذر تسجيل الدخول. رمز الخطأ: ${code || "unknown"}.`);
     }
   }
 

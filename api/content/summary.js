@@ -90,6 +90,11 @@ async function fetchJson(repository, branch, path, type) {
   const text = await response.text();
   if (text.length > 5_000_000) throw new Error("source_too_large");
   try {
+    if (type === "dictionary") {
+      const match = text.match(/^\s*window\.SPEKTRUM_DICTIONARY\s*=\s*([\s\S]*?)\s*;?\s*$/);
+      if (!match) throw new Error("source_invalid_dictionary");
+      return JSON.parse(match[1]);
+    }
     return JSON.parse(text);
   } catch {
     throw new Error("source_invalid_json");

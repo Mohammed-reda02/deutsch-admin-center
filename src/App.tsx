@@ -55,6 +55,7 @@ const contentLabels: Record<ContentType, string> = {
   lessons: "الدروس",
   quizzes: "الاختبارات",
   shortcuts: "الشورتكات",
+  dictionary: "القاموس",
 };
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -76,6 +77,15 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 function ContentPreview({ type, detail }: { type: DraftContentType; detail: any }) {
+  if (type === "dictionary") return <div className="content-preview">
+    <p><strong>{detail?.title || detail?.code || detail?.id}</strong> · {Array.isArray(detail?.words) ? detail.words.length : 0} كلمة</p>
+    {Array.isArray(detail?.words) && detail.words.map((entry: any, index: number) => <article key={`${entry.word}-${index}`}>
+      <h3 dir="ltr">{entry.word}</h3>
+      {Array.isArray(entry.meanings) && entry.meanings.map((meaning: any, i: number) => <p key={i}><span dir="ltr">{meaning.de}</span><br/>{meaning.ar}<br/><small dir="ltr">{meaning.exampleDe}</small>{meaning.exampleAr && <> — {meaning.exampleAr}</>}</p>)}
+      {Array.isArray(entry.similarWords) && <p><strong>كلمات مشابهة: </strong>{entry.similarWords.join("، ")}</p>}
+    </article>)}
+    {Array.isArray(detail?.synonymGroups) && <article><h3>مجموعات المرادفات</h3>{detail.synonymGroups.map((group: any, i: number) => <p key={i}>{(group.words || []).join(" — ")}<br/>{group.meaning}<br/>{group.ar}</p>)}</article>}
+  </div>;
   if (type === "lessons") return <div className="content-preview">
     {detail?.introAr && <p>{detail.introAr}</p>}
     {detail?.curriculumTopics && <p><strong>موضوعات الدرس: </strong>{detail.curriculumTopics}</p>}

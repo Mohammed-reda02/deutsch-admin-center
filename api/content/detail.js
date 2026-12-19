@@ -45,7 +45,12 @@ export default async function handler(req, res) {
       const block = blocks.find((match) => match[1].includes("--site-bg") && match[1].includes("--dark-site-bg"));
       if (!block) throw new Error("invalid_design_source");
       const tokens = Object.fromEntries([...block[1].matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);/g)].map((match) => [match[1], match[2].trim()]));
-      const typography = {\n        ui: tokens["--sp-font-ui"] || "Inter",\n        arabic: tokens["--sp-font-arabic"] || "Cairo",\n        german: tokens["--sp-font-german"] || "Inter",\n        scale: Number(tokens["--sp-font-scale"] || 1),\n      };\n      item = { tokens, typography, themeFile: project.paths.design };
+      const typography = {
+        ui: tokens["--sp-font-ui"] || "Inter",
+        arabic: tokens["--sp-font-arabic"] || "Cairo",
+        german: tokens["--sp-font-german"] || "Inter",
+        scale: Number(tokens["--sp-font-scale"] || 1),
+      };\n      item = { tokens, typography, themeFile: project.paths.design };
     } else if (type === "dictionary") {
       if (!data || typeof data !== "object" || !Array.isArray(data.chapters)) throw new Error("invalid_dictionary_schema");
       item = data.chapters.find((chapter) => chapter?.id === id) ?? null;

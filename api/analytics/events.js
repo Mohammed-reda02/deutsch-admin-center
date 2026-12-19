@@ -13,10 +13,6 @@ function setHeaders(res) {
 
 export default async function handler(req, res) {
   setHeaders(res);
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "method_not_allowed" });
-  }
 
   // Browser-origin allowlist protects anonymous page/print events from arbitrary sites.
   const allowedOrigins = (process.env.ANALYTICS_ALLOWED_ORIGINS || "")
@@ -24,6 +20,17 @@ export default async function handler(req, res) {
   const origin = req.headers.origin;
   if (!origin || !allowedOrigins.includes(origin)) {
     return res.status(403).json({ error: "origin_not_allowed" });
+  }
+
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Vary", "Origin");
+
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    return res.status(405).json({ error: "method_not_allowed" });
   }
 
   const body = req.body && typeof req.body === "object" ? req.body : {};

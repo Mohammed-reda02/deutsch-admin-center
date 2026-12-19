@@ -154,17 +154,24 @@ export default async function handler(req, res) {
       }
 
       const draftRef = drafts.doc(id);
+      let deletedDraft = null;
       const deleted = await db.runTransaction(async (transaction) => {
         const snapshot = await transaction.get(draftRef);
         if (!snapshot.exists) return "not_found";
-        if (snapshot.data()?.status !== "draft") return "not_deletable";
+        const data = snapshot.data();
+        if (data?.status !== "draft") return "not_deletable";
+        deletedDraft = data;
         transaction.delete(draftRef);
         return "deleted";
       });
 
       if (deleted === "not_found") return sendError(res, 404, "draft_not_found");
       if (deleted === "not_deletable") return sendError(res, 409, "draft_not_deletable");
-      await recordActivity(db, { action: "draft_deleted", actorUid: owner.uid, title: id });
+      await recordActivity(db, {
+        action: "draft_deleted", actorUid: owner.uid,
+        project: deletedDraft?.project, contentType: deletedDraft?.contentType,
+        targetId: deletedDraft?.targetId ?? "k1", title: deletedDraft?.title ?? id,
+      });
       return res.status(200).json({ success: true, id });
     }
 
